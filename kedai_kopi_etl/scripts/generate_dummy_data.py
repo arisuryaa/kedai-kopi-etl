@@ -7,7 +7,8 @@ Pemakaian:
     python -m scripts.generate_dummy_data --reset         # kosongkan OLTP lalu isi ulang
 
 Data sengaja dibuat "kotor" sedikit (format nomor HP campur, huruf kapital kota tidak
-konsisten, email kosong, qty <= 0, subtotal tidak cocok) agar tahap TRANSFORM
+konsisten, email kosong, qty <= 0, subtotal tidak cocok, nama/email kapital semua, nomor HP
+bertanda "-" atau tidak valid, tgl_lahir masa depan, harga_satuan <= 0, diskon negatif) agar tahap TRANSFORM
 pada ETL punya pekerjaan nyata.
 """
 import argparse
@@ -115,6 +116,50 @@ def _nama_acak(rng, region):
     return f"{rng.choice(depan)} {rng.choice(NAMA_BELAKANG)}"
 
 
+SEED_KOTOR = 2024     # RNG terpisah: aliran acak utama (dan data bersihnya) tidak bergeser
+
+
+def kotori_customer(cust: pd.DataFrame) -> pd.DataFrame:
+    """Kekotoran tambahan pada master customer. Seluruhnya ditangani transform_customer."""
+    rng = np.random.default_rng(SEED_KOTOR)
+    c = cust.copy()
+    n = len(c)
+
+    u = rng.random(n)                                   # nama: HURUF BESAR / huruf kecil semua
+    c.loc[u < 0.06, "nama"] = c.loc[u < 0.06, "nama"].str.upper()
+    m = (u >= 0.06) & (u < 0.12)
+    c.loc[m, "nama"] = c.loc[m, "nama"].str.lower()
+
+    m = (rng.random(n) < 0.05) & c["email"].notna()     # email: kapital + spasi di tepi
+    c.loc[m, "email"] = " " + c.loc[m, "email"].str.upper() + " "
+
+    r = rng.random(n)                                   # no_hp: pemisah "-" dan nilai tidak valid
+    m = c["no_hp"].str.startswith("08", na=False) & (r < 0.08)
+    c.loc[m, "no_hp"] = c.loc[m, "no_hp"].map(lambda h: f"{h[:4]}-{h[4:8]}-{h[8:]}")
+    m = c["no_hp"].notna() & (r >= 0.98)
+    c.loc[m, "no_hp"] = rng.choice(["12345", "-", "belum ada", "0812"], size=int(m.sum()))
+
+    m = rng.random(n) < 0.01                            # tgl_lahir di masa depan
+    c.loc[m, "tgl_lahir"] = [date(int(y), 1, 1) for y in rng.integers(2027, 2036, int(m.sum()))]
+
+    m = rng.random(n) < 0.04                            # kota: kapital selang-seling (dEnPaSaR)
+    c.loc[m, "kota"] = c.loc[m, "kota"].map(
+        lambda k: "".join(ch.lower() if i % 2 == 0 else ch.upper() for i, ch in enumerate(k)))
+    return c
+
+
+def kotori_detail(det: pd.DataFrame) -> pd.DataFrame:
+    """Kekotoran tambahan pada detail transaksi: harga_satuan <= 0 (ditolak) dan diskon negatif (dikoreksi)."""
+    rng = np.random.default_rng(SEED_KOTOR + 1)
+    d = det.copy()
+    u = rng.random(len(d))
+    m = u < 0.001
+    d.loc[m, "harga_satuan"] = rng.choice([0, -5000], size=int(m.sum()))
+    m = (u >= 0.001) & (u < 0.003) & (d["diskon"] > 0)
+    d.loc[m, "diskon"] = -d.loc[m, "diskon"]
+    return d
+
+
 def seed_referensi(engine, rng, jumlah_customer=3000):
     """Isi tabel master: kategori, produk, riwayat harga, outlet, karyawan, customer, metode, promo."""
 
@@ -200,7 +245,8 @@ def seed_referensi(engine, rng, jumlah_customer=3000):
             jk = None if rng.random() < 0.03 else str(rng.choice(["L", "P"]))
             cust.append(dict(nama=nama, jenis_kelamin=jk, tgl_lahir=lahir if rng.random() > 0.05 else None,
                              no_hp=hp, email=email, kota=kota, tgl_daftar=tgl, level_member=level))
-        pd.DataFrame(cust).to_sql("tb_customer", conn, if_exists="append", index=False, method="multi", chunksize=1000)
+        kotori_customer(pd.DataFrame(cust)).to_sql("tb_customer", conn, if_exists="append", index=False,
+                                                    method="multi", chunksize=1000)
 
         # metode bayar & promo
         pd.DataFrame(METODE, columns=["nama_metode", "tipe_metode"]).to_sql("tb_metode_bayar", conn, if_exists="append", index=False)
@@ -391,6 +437,7 @@ def main():
     print("2/3 Membangkitkan transaksi ...")
     ktx = Konteks(engine)
     trx, det = bangun_transaksi(ktx, date.fromisoformat(a.start), date.fromisoformat(a.end), 1, 1, rng, a.base)
+    det = kotori_detail(det)
 
     print(f"3/3 Menyimpan {len(trx):,} transaksi dan {len(det):,} baris detail ...")
     simpan_transaksi(engine, trx, det)

@@ -153,6 +153,10 @@ transaksi_id > watermark ► lookup SK + pra-kalkulasi,     ──►  fact_penj
 
 ## 6. Hasil Verifikasi (data default: 2024-01-01 s.d. 2026-09-30)
 
+> Angka di bagian ini diukur **sebelum** penambahan data kotor ekstra di `generate_dummy_data.py`
+> (`kotori_customer`, `kotori_detail`). Setelah OLTP dibuat ulang, jumlah baris ditolak dan dikoreksi serta
+> total omzet akan sedikit berbeda; ukur ulang dengan `etl_log` dan query no. 13.
+
 - OLTP: 167.465 transaksi, 301.351 baris detail → DWH: 300.900 baris `fact_penjualan` + 451 ditolak (qty ≤ 0)
 - Total omzet OLTP (baris valid) = total `fact_penjualan` = `fact_transaksi` = `agg_penjualan_harian_outlet` = **Rp 8.074.919.000**
 - Harga di fakta cocok dengan versi `dim_produk` yang berlaku pada tanggal transaksi (0 selisih)
