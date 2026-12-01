@@ -11,6 +11,7 @@ konsisten, email kosong, qty <= 0, subtotal tidak cocok, nama/email kapital semu
 bertanda "-" atau tidak valid, tgl_lahir masa depan, harga_satuan <= 0, diskon negatif) agar tahap TRANSFORM
 pada ETL punya pekerjaan nyata.
 """
+
 import argparse
 import bisect
 from datetime import date, timedelta
@@ -29,35 +30,33 @@ KATEGORI = ["Kopi", "Non-Kopi", "Makanan Ringan"]
 # nama, kategori, ukuran, harga awal, hpp awal, bobot popularitas, tgl peluncuran,
 # perubahan harga [(tgl, harga, hpp), ...]
 PRODUK = [
-    ("Kopi Susu Signature", "Kopi", "M", 20000, 12000, 30, date(2024, 1, 1),
-     [(date(2026, 4, 1), 22000, 13200)]),
-    ("Kopi Susu Signature", "Kopi", "L", 25000, 15000, 10, date(2024, 1, 1),
-     [(date(2026, 4, 1), 27500, 16500)]),
-    ("Es Kopi Aren", "Kopi", "M", 22000, 13200, 22, date(2024, 1, 1),
-     [(date(2025, 3, 1), 23000, 13800)]),
-    ("Americano", "Kopi", "M", 18000, 10800, 10, date(2024, 1, 1),
-     [(date(2025, 3, 1), 19000, 11400)]),
-    ("Cappuccino", "Kopi", "M", 24000, 14400, 9, date(2024, 1, 1),
-     [(date(2026, 4, 1), 26000, 15600)]),
-    ("Cafe Latte", "Kopi", "M", 25000, 15000, 9, date(2024, 1, 1),
-     [(date(2026, 4, 1), 27000, 16200)]),
+    ("Kopi Susu Signature", "Kopi", "M", 20000, 12000, 30, date(2024, 1, 1), [(date(2026, 4, 1), 22000, 13200)]),
+    ("Kopi Susu Signature", "Kopi", "L", 25000, 15000, 10, date(2024, 1, 1), [(date(2026, 4, 1), 27500, 16500)]),
+    ("Es Kopi Aren", "Kopi", "M", 22000, 13200, 22, date(2024, 1, 1), [(date(2025, 3, 1), 23000, 13800)]),
+    ("Americano", "Kopi", "M", 18000, 10800, 10, date(2024, 1, 1), [(date(2025, 3, 1), 19000, 11400)]),
+    ("Cappuccino", "Kopi", "M", 24000, 14400, 9, date(2024, 1, 1), [(date(2026, 4, 1), 26000, 15600)]),
+    ("Cafe Latte", "Kopi", "M", 25000, 15000, 9, date(2024, 1, 1), [(date(2026, 4, 1), 27000, 16200)]),
     ("Espresso", "Kopi", "S", 15000, 9000, 4, date(2024, 1, 1), []),
-    ("V60 Single Origin", "Kopi", "M", 30000, 18000, 3, date(2025, 6, 1),
-     [(date(2026, 4, 1), 33000, 19800)]),
-    ("Matcha Latte", "Non-Kopi", "M", 26000, 15600, 11, date(2024, 1, 1),
-     [(date(2025, 3, 1), 27000, 16200)]),
+    ("V60 Single Origin", "Kopi", "M", 30000, 18000, 3, date(2025, 6, 1), [(date(2026, 4, 1), 33000, 19800)]),
+    ("Matcha Latte", "Non-Kopi", "M", 26000, 15600, 11, date(2024, 1, 1), [(date(2025, 3, 1), 27000, 16200)]),
     ("Chocolate Signature", "Non-Kopi", "M", 23000, 13800, 7, date(2024, 1, 1), []),
     ("Red Velvet Latte", "Non-Kopi", "M", 25000, 15000, 5, date(2024, 4, 1), []),
     ("Lemon Tea", "Non-Kopi", "M", 16000, 9600, 5, date(2024, 1, 1), []),
-    ("Thai Tea", "Non-Kopi", "M", 18000, 10800, 5, date(2024, 8, 1),
-     [(date(2026, 4, 1), 19000, 11400)]),
-    ("Croissant Coklat", "Makanan Ringan", None, 25000, 15000, 12, date(2024, 1, 1),
-     [(date(2025, 3, 1), 26000, 15600)]),
+    ("Thai Tea", "Non-Kopi", "M", 18000, 10800, 5, date(2024, 8, 1), [(date(2026, 4, 1), 19000, 11400)]),
+    (
+        "Croissant Coklat",
+        "Makanan Ringan",
+        None,
+        25000,
+        15000,
+        12,
+        date(2024, 1, 1),
+        [(date(2025, 3, 1), 26000, 15600)],
+    ),
     ("Roti Bakar Keju", "Makanan Ringan", None, 20000, 12000, 6, date(2024, 1, 1), []),
     ("French Fries", "Makanan Ringan", None, 22000, 13200, 6, date(2024, 1, 1), []),
     ("Pisang Goreng Nusantara", "Makanan Ringan", None, 18000, 10800, 5, date(2024, 1, 1), []),
-    ("Brownies", "Makanan Ringan", None, 24000, 14400, 5, date(2024, 1, 1),
-     [(date(2026, 4, 1), 26000, 15600)]),
+    ("Brownies", "Makanan Ringan", None, 24000, 14400, 5, date(2024, 1, 1), [(date(2026, 4, 1), 26000, 15600)]),
     ("Banana Bread", "Makanan Ringan", None, 21000, 12600, 4, date(2025, 9, 1), []),
 ]
 POP_WEIGHT = {(p[0], p[2]): p[5] for p in PRODUK}
@@ -72,25 +71,66 @@ OUTLET = [
 ]
 OUTLET_MULT = {o[0]: o[6] for o in OUTLET}
 
-METODE = [("Tunai", "Tunai"), ("QRIS", "Digital"), ("Debit", "Non-Tunai"),
-          ("E-Wallet", "Digital"), ("Kartu Kredit", "Non-Tunai")]
+METODE = [
+    ("Tunai", "Tunai"),
+    ("QRIS", "Digital"),
+    ("Debit", "Non-Tunai"),
+    ("E-Wallet", "Digital"),
+    ("Kartu Kredit", "Non-Tunai"),
+]
 
 # nama, jenis, nilai, mulai, selesai, keterangan
 PROMO = [
     ("Promo Jumat", "Persentase", 10, date(2024, 1, 1), date(2026, 12, 31), "Diskon 10% semua kopi setiap hari Jumat"),
     ("Diskon Member", "Persentase", 5, date(2024, 1, 1), date(2026, 12, 31), "Diskon 5% untuk member"),
-    ("Bundling Kopi + Snack", "Nominal", 5000, date(2025, 1, 1), date(2026, 12, 31), "Potongan Rp5.000 untuk snack jika beli kopi"),
+    (
+        "Bundling Kopi + Snack",
+        "Nominal",
+        5000,
+        date(2025, 1, 1),
+        date(2026, 12, 31),
+        "Potongan Rp5.000 untuk snack jika beli kopi",
+    ),
     ("Flash Sale 12.12 (2024)", "Persentase", 15, date(2024, 12, 12), date(2024, 12, 14), "Diskon 15% semua produk"),
     ("Flash Sale 12.12 (2025)", "Persentase", 15, date(2025, 12, 12), date(2025, 12, 14), "Diskon 15% semua produk"),
 ]
 
 NAMA_DEPAN_BALI = ["Putu", "Made", "Kadek", "Komang", "Wayan", "Nyoman", "Ketut", "Gede", "Ayu", "Ni Luh"]
 NAMA_DEPAN_JAWA = ["Budi", "Siti", "Agus", "Dewi", "Rani", "Dedi", "Sinta", "Eko", "Rina", "Joko", "Wulan", "Andi"]
-NAMA_BELAKANG = ["Pradhitia", "Alyana", "Khrisna", "Suryani", "Wirawan", "Saputra", "Kusuma", "Permata",
-                 "Santoso", "Wijaya", "Lestari", "Utama", "Pratama", "Handayani", "Mahendra", "Putri",
-                 "Setiawan", "Adnyana", "Dharma", "Anggraini"]
-KOTA_CUSTOMER = [("Denpasar", 30), ("Kuta", 12), ("Badung", 10), ("Gianyar", 6), ("Singaraja", 3),
-                 ("Yogyakarta", 10), ("Surabaya", 12), ("Sidoarjo", 4), ("Jakarta", 8), ("Malang", 5)]
+NAMA_BELAKANG = [
+    "Pradhitia",
+    "Alyana",
+    "Khrisna",
+    "Suryani",
+    "Wirawan",
+    "Saputra",
+    "Kusuma",
+    "Permata",
+    "Santoso",
+    "Wijaya",
+    "Lestari",
+    "Utama",
+    "Pratama",
+    "Handayani",
+    "Mahendra",
+    "Putri",
+    "Setiawan",
+    "Adnyana",
+    "Dharma",
+    "Anggraini",
+]
+KOTA_CUSTOMER = [
+    ("Denpasar", 30),
+    ("Kuta", 12),
+    ("Badung", 10),
+    ("Gianyar", 6),
+    ("Singaraja", 3),
+    ("Yogyakarta", 10),
+    ("Surabaya", 12),
+    ("Sidoarjo", 4),
+    ("Jakarta", 8),
+    ("Malang", 5),
+]
 
 JAM_BUKA = np.arange(7, 22)
 JAM_BOBOT = np.array([4, 7, 8, 8, 9, 11, 10, 8, 9, 10, 11, 10, 8, 6, 3], dtype=float)
@@ -105,8 +145,18 @@ TGL_AWAL_DATA = date(2024, 1, 1)
 def kosongkan_oltp(engine):
     with engine.begin() as conn:
         conn.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
-        for t in ["tb_transaksi_detail", "tb_transaksi", "tb_promo", "tb_metode_bayar", "tb_customer",
-                  "tb_karyawan", "tb_outlet", "tb_riwayat_harga", "tb_produk", "tb_kategori_produk"]:
+        for t in [
+            "tb_transaksi_detail",
+            "tb_transaksi",
+            "tb_promo",
+            "tb_metode_bayar",
+            "tb_customer",
+            "tb_karyawan",
+            "tb_outlet",
+            "tb_riwayat_harga",
+            "tb_produk",
+            "tb_kategori_produk",
+        ]:
             conn.execute(text(f"TRUNCATE TABLE {t}"))
         conn.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
 
@@ -116,7 +166,7 @@ def _nama_acak(rng, region):
     return f"{rng.choice(depan)} {rng.choice(NAMA_BELAKANG)}"
 
 
-SEED_KOTOR = 2024     # RNG terpisah: aliran acak utama (dan data bersihnya) tidak bergeser
+SEED_KOTOR = 2024  # RNG terpisah: aliran acak utama (dan data bersihnya) tidak bergeser
 
 
 def kotori_customer(cust: pd.DataFrame) -> pd.DataFrame:
@@ -125,26 +175,27 @@ def kotori_customer(cust: pd.DataFrame) -> pd.DataFrame:
     c = cust.copy()
     n = len(c)
 
-    u = rng.random(n)                                   # nama: HURUF BESAR / huruf kecil semua
+    u = rng.random(n)  # nama: HURUF BESAR / huruf kecil semua
     c.loc[u < 0.06, "nama"] = c.loc[u < 0.06, "nama"].str.upper()
     m = (u >= 0.06) & (u < 0.12)
     c.loc[m, "nama"] = c.loc[m, "nama"].str.lower()
 
-    m = (rng.random(n) < 0.05) & c["email"].notna()     # email: kapital + spasi di tepi
+    m = (rng.random(n) < 0.05) & c["email"].notna()  # email: kapital + spasi di tepi
     c.loc[m, "email"] = " " + c.loc[m, "email"].str.upper() + " "
 
-    r = rng.random(n)                                   # no_hp: pemisah "-" dan nilai tidak valid
+    r = rng.random(n)  # no_hp: pemisah "-" dan nilai tidak valid
     m = c["no_hp"].str.startswith("08", na=False) & (r < 0.08)
     c.loc[m, "no_hp"] = c.loc[m, "no_hp"].map(lambda h: f"{h[:4]}-{h[4:8]}-{h[8:]}")
     m = c["no_hp"].notna() & (r >= 0.98)
     c.loc[m, "no_hp"] = rng.choice(["12345", "-", "belum ada", "0812"], size=int(m.sum()))
 
-    m = rng.random(n) < 0.01                            # tgl_lahir di masa depan
+    m = rng.random(n) < 0.01  # tgl_lahir di masa depan
     c.loc[m, "tgl_lahir"] = [date(int(y), 1, 1) for y in rng.integers(2027, 2036, int(m.sum()))]
 
-    m = rng.random(n) < 0.04                            # kota: kapital selang-seling (dEnPaSaR)
+    m = rng.random(n) < 0.04  # kota: kapital selang-seling (dEnPaSaR)
     c.loc[m, "kota"] = c.loc[m, "kota"].map(
-        lambda k: "".join(ch.lower() if i % 2 == 0 else ch.upper() for i, ch in enumerate(k)))
+        lambda k: "".join(ch.lower() if i % 2 == 0 else ch.upper() for i, ch in enumerate(k))
+    )
     return c
 
 
@@ -169,51 +220,111 @@ def seed_referensi(engine, rng, jumlah_customer=3000):
 
         # kategori
         pd.DataFrame({"nama_kategori": KATEGORI}).to_sql("tb_kategori_produk", conn, if_exists="append", index=False)
-        kat_id = {r.nama_kategori: r.kategori_id for r in
-                  conn.execute(text("SELECT * FROM tb_kategori_produk")).mappings()}
+        kat_id = {
+            r.nama_kategori: r.kategori_id for r in conn.execute(text("SELECT * FROM tb_kategori_produk")).mappings()
+        }
 
         # produk + riwayat harga
         produk_rows, riwayat_rows = [], []
         for i, (nama, kat, ukuran, harga, hpp, _, launch, perubahan) in enumerate(PRODUK, start=1):
             harga_skrg, hpp_skrg = (perubahan[-1][1], perubahan[-1][2]) if perubahan else (harga, hpp)
-            produk_rows.append(dict(produk_id=i, nama_produk=nama, kategori_id=kat_id[kat],
-                                    harga_jual=harga_skrg, hpp=hpp_skrg, ukuran=ukuran, is_active=1))
-            riwayat_rows.append(dict(produk_id=i, harga_jual=harga, hpp=hpp, tgl_berlaku=launch,
-                                     alasan="Harga awal / peluncuran produk"))
+            produk_rows.append(
+                dict(
+                    produk_id=i,
+                    nama_produk=nama,
+                    kategori_id=kat_id[kat],
+                    harga_jual=harga_skrg,
+                    hpp=hpp_skrg,
+                    ukuran=ukuran,
+                    is_active=1,
+                )
+            )
+            riwayat_rows.append(
+                dict(
+                    produk_id=i, harga_jual=harga, hpp=hpp, tgl_berlaku=launch, alasan="Harga awal / peluncuran produk"
+                )
+            )
             for tgl, h, c in perubahan:
-                riwayat_rows.append(dict(produk_id=i, harga_jual=h, hpp=c, tgl_berlaku=tgl,
-                                         alasan="Penyesuaian harga (kenaikan biaya bahan baku)"))
+                riwayat_rows.append(
+                    dict(
+                        produk_id=i,
+                        harga_jual=h,
+                        hpp=c,
+                        tgl_berlaku=tgl,
+                        alasan="Penyesuaian harga (kenaikan biaya bahan baku)",
+                    )
+                )
         pd.DataFrame(produk_rows).to_sql("tb_produk", conn, if_exists="append", index=False)
         pd.DataFrame(riwayat_rows).to_sql("tb_riwayat_harga", conn, if_exists="append", index=False)
 
         # outlet
-        pd.DataFrame([dict(nama_outlet=o[0], alamat=o[1], kota=o[2], region=o[3], tipe_outlet=o[4], tgl_buka=o[5])
-                      for o in OUTLET]).to_sql("tb_outlet", conn, if_exists="append", index=False)
+        pd.DataFrame(
+            [
+                dict(nama_outlet=o[0], alamat=o[1], kota=o[2], region=o[3], tipe_outlet=o[4], tgl_buka=o[5])
+                for o in OUTLET
+            ]
+        ).to_sql("tb_outlet", conn, if_exists="append", index=False)
         outlets = list(conn.execute(text("SELECT outlet_id, region, tgl_buka FROM tb_outlet")).mappings())
 
         # karyawan: 1 manager, 1 supervisor, 2 kasir, 3 barista per outlet (+ kasir tambahan)
         kary = []
         for o in outlets:
             buka = o["tgl_buka"]
-            kary.append(dict(nama=_nama_acak(rng, o["region"]), jabatan="Manager", outlet_id=o["outlet_id"],
-                             tgl_masuk=buka - timedelta(days=30), is_aktif=1))
-            kary.append(dict(nama=_nama_acak(rng, o["region"]), jabatan="Supervisor", outlet_id=o["outlet_id"],
-                             tgl_masuk=buka - timedelta(days=14), is_aktif=1))
+            kary.append(
+                dict(
+                    nama=_nama_acak(rng, o["region"]),
+                    jabatan="Manager",
+                    outlet_id=o["outlet_id"],
+                    tgl_masuk=buka - timedelta(days=30),
+                    is_aktif=1,
+                )
+            )
+            kary.append(
+                dict(
+                    nama=_nama_acak(rng, o["region"]),
+                    jabatan="Supervisor",
+                    outlet_id=o["outlet_id"],
+                    tgl_masuk=buka - timedelta(days=14),
+                    is_aktif=1,
+                )
+            )
             for _ in range(2):
-                kary.append(dict(nama=_nama_acak(rng, o["region"]), jabatan="Kasir", outlet_id=o["outlet_id"],
-                                 tgl_masuk=buka - timedelta(days=7), is_aktif=1))
+                kary.append(
+                    dict(
+                        nama=_nama_acak(rng, o["region"]),
+                        jabatan="Kasir",
+                        outlet_id=o["outlet_id"],
+                        tgl_masuk=buka - timedelta(days=7),
+                        is_aktif=1,
+                    )
+                )
             for _ in range(3):
-                kary.append(dict(nama=_nama_acak(rng, o["region"]), jabatan="Barista", outlet_id=o["outlet_id"],
-                                 tgl_masuk=buka - timedelta(days=int(rng.integers(7, 14))), is_aktif=1))
+                kary.append(
+                    dict(
+                        nama=_nama_acak(rng, o["region"]),
+                        jabatan="Barista",
+                        outlet_id=o["outlet_id"],
+                        tgl_masuk=buka - timedelta(days=int(rng.integers(7, 14))),
+                        is_aktif=1,
+                    )
+                )
             # kasir tambahan yang masuk belakangan
-            kary.append(dict(nama=_nama_acak(rng, o["region"]), jabatan="Kasir", outlet_id=o["outlet_id"],
-                             tgl_masuk=max(buka, date(2024, 1, 1)) + timedelta(days=int(rng.integers(120, 500))),
-                             is_aktif=1))
+            kary.append(
+                dict(
+                    nama=_nama_acak(rng, o["region"]),
+                    jabatan="Kasir",
+                    outlet_id=o["outlet_id"],
+                    tgl_masuk=max(buka, date(2024, 1, 1)) + timedelta(days=int(rng.integers(120, 500))),
+                    is_aktif=1,
+                )
+            )
         pd.DataFrame(kary).to_sql("tb_karyawan", conn, if_exists="append", index=False)
 
         # customer (urut berdasarkan tgl_daftar)
         total_hari = (date(2026, 9, 20) - TGL_AWAL_DATA).days
-        tgl_daftar = sorted(TGL_AWAL_DATA + timedelta(days=int(d)) for d in rng.integers(0, total_hari, jumlah_customer))
+        tgl_daftar = sorted(
+            TGL_AWAL_DATA + timedelta(days=int(d)) for d in rng.integers(0, total_hari, jumlah_customer)
+        )
         kota_list = [k for k, _ in KOTA_CUSTOMER]
         kota_p = np.array([w for _, w in KOTA_CUSTOMER], dtype=float)
         kota_p /= kota_p.sum()
@@ -243,15 +354,29 @@ def seed_referensi(engine, rng, jumlah_customer=3000):
             if rng.random() < 0.03:
                 nama = "  " + nama.replace(" ", "   ") + " "
             jk = None if rng.random() < 0.03 else str(rng.choice(["L", "P"]))
-            cust.append(dict(nama=nama, jenis_kelamin=jk, tgl_lahir=lahir if rng.random() > 0.05 else None,
-                             no_hp=hp, email=email, kota=kota, tgl_daftar=tgl, level_member=level))
-        kotori_customer(pd.DataFrame(cust)).to_sql("tb_customer", conn, if_exists="append", index=False,
-                                                    method="multi", chunksize=1000)
+            cust.append(
+                dict(
+                    nama=nama,
+                    jenis_kelamin=jk,
+                    tgl_lahir=lahir if rng.random() > 0.05 else None,
+                    no_hp=hp,
+                    email=email,
+                    kota=kota,
+                    tgl_daftar=tgl,
+                    level_member=level,
+                )
+            )
+        kotori_customer(pd.DataFrame(cust)).to_sql(
+            "tb_customer", conn, if_exists="append", index=False, method="multi", chunksize=1000
+        )
 
         # metode bayar & promo
-        pd.DataFrame(METODE, columns=["nama_metode", "tipe_metode"]).to_sql("tb_metode_bayar", conn, if_exists="append", index=False)
-        pd.DataFrame(PROMO, columns=["nama_promo", "jenis_diskon", "nilai_diskon", "tgl_mulai", "tgl_selesai",
-                                     "keterangan"]).to_sql("tb_promo", conn, if_exists="append", index=False)
+        pd.DataFrame(METODE, columns=["nama_metode", "tipe_metode"]).to_sql(
+            "tb_metode_bayar", conn, if_exists="append", index=False
+        )
+        pd.DataFrame(
+            PROMO, columns=["nama_promo", "jenis_diskon", "nilai_diskon", "tgl_mulai", "tgl_selesai", "keterangan"]
+        ).to_sql("tb_promo", conn, if_exists="append", index=False)
     print("  Data master (kategori, produk, riwayat harga, outlet, karyawan, customer, metode, promo) terisi.")
 
 
@@ -271,15 +396,20 @@ class Konteks:
         for r in prod.itertuples():
             h = riw[riw.produk_id == r.produk_id]
             self.produk[r.produk_id] = dict(
-                nama=r.nama_produk, kategori_id=r.kategori_id,
+                nama=r.nama_produk,
+                kategori_id=r.kategori_id,
                 bobot=POP_WEIGHT.get((r.nama_produk, r.ukuran if isinstance(r.ukuran, str) else None), 5),
-                tgl=[d for d in h.tgl_berlaku], harga=[float(x) for x in h.harga_jual],
-                hpp=[float(x) for x in h.hpp])
+                tgl=[d for d in h.tgl_berlaku],
+                harga=[float(x) for x in h.harga_jual],
+                hpp=[float(x) for x in h.hpp],
+            )
         self._cache_harian = {}
 
         outlet = q("SELECT outlet_id, nama_outlet, region, tgl_buka FROM tb_outlet")
         self.outlet = outlet.to_dict("records")
-        kar = q("SELECT karyawan_id, jabatan, outlet_id, tgl_masuk FROM tb_karyawan WHERE jabatan IN ('Kasir','Supervisor')")
+        kar = q(
+            "SELECT karyawan_id, jabatan, outlet_id, tgl_masuk FROM tb_karyawan WHERE jabatan IN ('Kasir','Supervisor')"
+        )
         self.kasir = {oid: g[["karyawan_id", "tgl_masuk"]].values.tolist() for oid, g in kar.groupby("outlet_id")}
 
         cust = q("SELECT customer_id, tgl_daftar FROM tb_customer ORDER BY tgl_daftar, customer_id")
@@ -301,7 +431,7 @@ class Konteks:
                 continue
             i = bisect.bisect_right(p["tgl"], d) - 1
             harga, hpp = p["harga"][i], p["hpp"][i]
-            bobot = p["bobot"] * (p["harga"][0] / harga) ** 0.8      # harga naik -> peminat sedikit turun
+            bobot = p["bobot"] * (p["harga"][0] / harga) ** 0.8  # harga naik -> peminat sedikit turun
             hasil.append((pid, p["kategori_id"], harga, hpp, bobot))
         w = np.array([h[4] for h in hasil])
         self._cache_harian[d] = (hasil, w / w.sum())
@@ -310,13 +440,15 @@ class Konteks:
 
 def _pilih_promo(ktx, d, kat_id, harga, qty, is_member, ada_kopi, ada_snack, rng):
     """Mengembalikan (promo_id, diskon) mengikuti prioritas: flash sale > jumat > bundling > member."""
-    if rng.random() > 0.92:                      # kasir kadang lupa input promo
+    if rng.random() > 0.92:  # kasir kadang lupa input promo
         return None, 0.0
     total = harga * qty
     for nama, pct in (("Flash Sale 12.12 (2024)", 15), ("Flash Sale 12.12 (2025)", 15)):
         pid = ktx.promo.get(nama)
-        tgl = {"Flash Sale 12.12 (2024)": (date(2024, 12, 12), date(2024, 12, 14)),
-               "Flash Sale 12.12 (2025)": (date(2025, 12, 12), date(2025, 12, 14))}[nama]
+        tgl = {
+            "Flash Sale 12.12 (2024)": (date(2024, 12, 12), date(2024, 12, 14)),
+            "Flash Sale 12.12 (2025)": (date(2025, 12, 12), date(2025, 12, 14)),
+        }[nama]
         if tgl[0] <= d <= tgl[1]:
             return pid, round(total * pct / 100 / 100) * 100
     if d.weekday() == 4 and kat_id == ktx.id_kopi:
@@ -380,18 +512,27 @@ def bangun_transaksi(ktx, mulai, selesai, trx_id_awal, detail_id_awal, rng, base
                 else:
                     metode = int(rng.choice(ktx.metode_id, p=[0.20, 0.40, 0.15, 0.20, 0.05]))
 
-                trx_rows.append(dict(
-                    transaksi_id=trx_id, no_struk=f"TRX-{d:%Y%m%d}-{kode}-{seq:04d}", tgl_transaksi=d,
-                    jam=f"{int(jam[idx_t]):02d}:{int(menit[idx_t]):02d}:{int(detik[idx_t]):02d}",
-                    outlet_id=o["outlet_id"], karyawan_id=int(rng.choice(kasir_ok)), customer_id=cust_id,
-                    metode_id=metode, tipe_order=tipe))
+                trx_rows.append(
+                    dict(
+                        transaksi_id=trx_id,
+                        no_struk=f"TRX-{d:%Y%m%d}-{kode}-{seq:04d}",
+                        tgl_transaksi=d,
+                        jam=f"{int(jam[idx_t]):02d}:{int(menit[idx_t]):02d}:{int(detik[idx_t]):02d}",
+                        outlet_id=o["outlet_id"],
+                        karyawan_id=int(rng.choice(kasir_ok)),
+                        customer_id=cust_id,
+                        metode_id=metode,
+                        tipe_order=tipe,
+                    )
+                )
 
                 ada_kopi = any(b[1] == ktx.id_kopi for b in baris)
                 ada_snack = any(b[1] == ktx.id_snack for b in baris)
                 for pid, kat_id, harga, _, _ in baris:
                     qty = int(rng.choice([1, 2, 3], p=[0.80, 0.15, 0.05]))
-                    promo_id, diskon = _pilih_promo(ktx, d, kat_id, harga, qty, cust_id is not None,
-                                                    ada_kopi, ada_snack, rng)
+                    promo_id, diskon = _pilih_promo(
+                        ktx, d, kat_id, harga, qty, cust_id is not None, ada_kopi, ada_snack, rng
+                    )
                     subtotal = harga * qty - diskon
                     # ---- injeksi data kotor ----
                     u = rng.random()
@@ -400,9 +541,18 @@ def bangun_transaksi(ktx, mulai, selesai, trx_id_awal, detail_id_awal, rng, base
                         subtotal = harga * qty
                     elif u < 0.0045:
                         subtotal += float(rng.choice([-1000, -500, 500, 1000]))
-                    det_rows.append(dict(detail_id=det_id, transaksi_id=trx_id, produk_id=int(pid),
-                                         promo_id=promo_id, qty=qty, harga_satuan=harga,
-                                         diskon=diskon, subtotal=subtotal))
+                    det_rows.append(
+                        dict(
+                            detail_id=det_id,
+                            transaksi_id=trx_id,
+                            produk_id=int(pid),
+                            promo_id=promo_id,
+                            qty=qty,
+                            harga_satuan=harga,
+                            diskon=diskon,
+                            subtotal=subtotal,
+                        )
+                    )
                     det_id += 1
                 trx_id += 1
         d += timedelta(days=1)

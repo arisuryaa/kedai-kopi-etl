@@ -2,6 +2,7 @@
 TRANSFORM - membersihkan, menstandarkan, dan membentuk data sesuai skema DWH.
 Seluruh fungsi di sini murni pandas (tidak menyentuh database) sehingga mudah diuji.
 """
+
 import logging
 from datetime import date, timedelta
 
@@ -10,10 +11,22 @@ import pandas as pd
 
 log = logging.getLogger("etl.transform")
 
-AKHIR = date(9999, 12, 31)          # penanda "masih berlaku" pada dimensi SCD Type 2
+AKHIR = date(9999, 12, 31)  # penanda "masih berlaku" pada dimensi SCD Type 2
 HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
-BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus",
-         "September", "Oktober", "November", "Desember"]
+BULAN = [
+    "Januari",
+    "Februari",
+    "Maret",
+    "April",
+    "Mei",
+    "Juni",
+    "Juli",
+    "Agustus",
+    "September",
+    "Oktober",
+    "November",
+    "Desember",
+]
 
 
 # ------------------------------------------------------------------ util teks
@@ -37,8 +50,9 @@ def transform_customer(cust: pd.DataFrame, as_of: date) -> pd.DataFrame:
     out["nama_customer"] = _teks(c["nama"]).str.title()
     out["jenis_kelamin"] = c["jenis_kelamin"].map({"L": "Laki-laki", "P": "Perempuan"}).fillna("Tidak Diketahui")
     usia = (pd.Timestamp(as_of) - pd.to_datetime(c["tgl_lahir"])).dt.days / 365.25
-    out["kelompok_usia"] = pd.cut(usia, [0, 20, 30, 40, 50, 200], right=False,
-                                  labels=["<20", "20-29", "30-39", "40-49", "50+"]).astype("object")
+    out["kelompok_usia"] = pd.cut(
+        usia, [0, 20, 30, 40, 50, 200], right=False, labels=["<20", "20-29", "30-39", "40-49", "50+"]
+    ).astype("object")
     out["kelompok_usia"] = out["kelompok_usia"].fillna("Tidak Diketahui")
     out["no_hp"] = _normalisasi_hp(c["no_hp"]).fillna("Tidak Diketahui")
     out["email"] = _teks(c["email"]).str.lower().fillna("Tidak Diketahui")
@@ -55,16 +69,19 @@ def transform_customer(cust: pd.DataFrame, as_of: date) -> pd.DataFrame:
 def transform_produk_versi(produk, kategori, riwayat) -> pd.DataFrame:
     """Setiap baris tb_riwayat_harga = satu versi di dim_produk (SCD Type 2)."""
     info = produk[["produk_id", "nama_produk", "kategori_id", "ukuran", "harga_jual", "hpp"]].merge(
-        kategori, on="kategori_id", how="left")
+        kategori, on="kategori_id", how="left"
+    )
     r = riwayat[["produk_id", "harga_jual", "hpp", "tgl_berlaku"]].merge(
-        info[["produk_id", "nama_produk", "nama_kategori", "ukuran"]], on="produk_id", how="inner")
+        info[["produk_id", "nama_produk", "nama_kategori", "ukuran"]], on="produk_id", how="inner"
+    )
 
     # produk yang belum punya riwayat -> buat versi tunggal dari harga terkini
     tanpa = info[~info["produk_id"].isin(riwayat["produk_id"])]
     if len(tanpa):
         log.warning(f"{len(tanpa)} produk tanpa riwayat harga, memakai harga terkini sebagai versi awal")
         extra = tanpa.assign(tgl_berlaku=date(2000, 1, 1))[
-            ["produk_id", "harga_jual", "hpp", "tgl_berlaku", "nama_produk", "nama_kategori", "ukuran"]]
+            ["produk_id", "harga_jual", "hpp", "tgl_berlaku", "nama_produk", "nama_kategori", "ukuran"]
+        ]
         r = pd.concat([r, extra], ignore_index=True)
 
     r["valid_from"] = pd.to_datetime(r["tgl_berlaku"])
@@ -74,15 +91,19 @@ def transform_produk_versi(produk, kategori, riwayat) -> pd.DataFrame:
     r["is_current"] = berikut.isna().astype(int)
     r["valid_from"] = r["valid_from"].dt.date
 
-    out = pd.DataFrame({
-        "produk_id": r["produk_id"].astype(int),
-        "nama_produk": _teks(r["nama_produk"]).astype(object),
-        "kategori": _teks(r["nama_kategori"]).astype(object),
-        "ukuran": r["ukuran"].astype("object").where(r["ukuran"].notna(), "-"),
-        "harga_jual": r["harga_jual"].astype(float),
-        "hpp": r["hpp"].astype(float),
-        "valid_from": r["valid_from"], "valid_to": r["valid_to"], "is_current": r["is_current"],
-    })
+    out = pd.DataFrame(
+        {
+            "produk_id": r["produk_id"].astype(int),
+            "nama_produk": _teks(r["nama_produk"]).astype(object),
+            "kategori": _teks(r["nama_kategori"]).astype(object),
+            "ukuran": r["ukuran"].astype("object").where(r["ukuran"].notna(), "-"),
+            "harga_jual": r["harga_jual"].astype(float),
+            "hpp": r["hpp"].astype(float),
+            "valid_from": r["valid_from"],
+            "valid_to": r["valid_to"],
+            "is_current": r["is_current"],
+        }
+    )
     out["margin_persen"] = ((out["harga_jual"] - out["hpp"]) / out["harga_jual"] * 100).round(2)
     return out
 
@@ -98,16 +119,19 @@ def transform_outlet(outlet: pd.DataFrame) -> pd.DataFrame:
 def transform_karyawan(kary: pd.DataFrame, outlet: pd.DataFrame, as_of: date) -> pd.DataFrame:
     k = kary.merge(outlet[["outlet_id", "nama_outlet"]], on="outlet_id", how="left")
     masa = (pd.Timestamp(as_of) - pd.to_datetime(k["tgl_masuk"])).dt.days / 365.25
-    out = pd.DataFrame({
-        "karyawan_id": k["karyawan_id"].astype(int),
-        "nama_karyawan": _teks(k["nama"]).str.title().astype(object),
-        "jabatan": _teks(k["jabatan"]).astype(object),
-        "outlet_penempatan": k["nama_outlet"].astype(object),
-        "tgl_masuk": pd.to_datetime(k["tgl_masuk"]).dt.date,
-        "masa_kerja_kategori": pd.cut(masa, [-100, 1, 3, 100], right=False,
-                                      labels=["Baru (<1 th)", "Menengah (1-3 th)", "Senior (>3 th)"]).astype("object"),
-        "status_karyawan": np.where(k["is_aktif"] == 1, "Aktif", "Nonaktif"),
-    })
+    out = pd.DataFrame(
+        {
+            "karyawan_id": k["karyawan_id"].astype(int),
+            "nama_karyawan": _teks(k["nama"]).str.title().astype(object),
+            "jabatan": _teks(k["jabatan"]).astype(object),
+            "outlet_penempatan": k["nama_outlet"].astype(object),
+            "tgl_masuk": pd.to_datetime(k["tgl_masuk"]).dt.date,
+            "masa_kerja_kategori": pd.cut(
+                masa, [-100, 1, 3, 100], right=False, labels=["Baru (<1 th)", "Menengah (1-3 th)", "Senior (>3 th)"]
+            ).astype("object"),
+            "status_karyawan": np.where(k["is_aktif"] == 1, "Aktif", "Nonaktif"),
+        }
+    )
     return out
 
 
@@ -138,8 +162,9 @@ def bangun_dim_waktu(tahun_awal: int, tahun_akhir: int) -> pd.DataFrame:
     """Dimensi waktu dibangkitkan (bukan dari OLTP): satu baris per tanggal, termasuk hari libur nasional."""
     try:
         import holidays
+
         libur = holidays.country_holidays("ID", years=range(tahun_awal, tahun_akhir + 1))
-    except Exception as e:                                   # library opsional
+    except Exception as e:  # library opsional
         log.warning(f"Library 'holidays' tidak tersedia ({e}); is_holiday diisi 0")
         libur = {}
     tgl = pd.date_range(date(tahun_awal, 1, 1), date(tahun_akhir, 12, 31), freq="D")
@@ -160,15 +185,38 @@ def bangun_dim_waktu(tahun_awal: int, tahun_akhir: int) -> pd.DataFrame:
     df["is_holiday"] = d.map(lambda x: 1 if x in libur else 0)
     df["nama_libur"] = d.map(lambda x: libur.get(x))
     df["tanggal"] = d
-    return df[["time_id", "tanggal", "hari", "hari_ke", "tanggal_ke", "minggu_ke", "bulan_no", "bulan",
-               "tahun_bulan", "kuartal", "semester", "tahun", "is_weekend", "is_holiday", "nama_libur"]]
+    return df[
+        [
+            "time_id",
+            "tanggal",
+            "hari",
+            "hari_ke",
+            "tanggal_ke",
+            "minggu_ke",
+            "bulan_no",
+            "bulan",
+            "tahun_bulan",
+            "kuartal",
+            "semester",
+            "tahun",
+            "is_weekend",
+            "is_holiday",
+            "nama_libur",
+        ]
+    ]
 
 
 def bangun_dim_jam() -> pd.DataFrame:
     jam = np.arange(24)
     periode = np.select([jam < 6, jam < 11, jam < 15, jam < 18], ["Dini Hari", "Pagi", "Siang", "Sore"], "Malam")
-    return pd.DataFrame({"jam_id": jam, "label_jam": [f"{h:02d}:00-{h:02d}:59" for h in jam],
-                         "periode": periode, "is_peak_hour": np.isin(jam, [12, 13, 17, 18]).astype(int)})
+    return pd.DataFrame(
+        {
+            "jam_id": jam,
+            "label_jam": [f"{h:02d}:00-{h:02d}:59" for h in jam],
+            "periode": periode,
+            "is_peak_hour": np.isin(jam, [12, 13, 17, 18]).astype(int),
+        }
+    )
 
 
 # ------------------------------------------------------------------- fakta
@@ -232,7 +280,7 @@ def bangun_fact_penjualan(raw: pd.DataFrame, dim: dict, batch_id: int):
     tandai(df["produk_sk"].isna(), "produk_id tidak ditemukan di dim_produk")
 
     hasil_c = _lookup_scd2(df, dim["customer"], "customer_id", ["customer_sk"])
-    df["customer_sk"] = hasil_c["customer_sk"].fillna(-1)          # NULL / tak dikenal -> Walk-in
+    df["customer_sk"] = hasil_c["customer_sk"].fillna(-1)  # NULL / tak dikenal -> Walk-in
 
     # --- pisahkan reject
     reject = df[df["alasan"].notna()].copy()
@@ -245,24 +293,39 @@ def bangun_fact_penjualan(raw: pd.DataFrame, dim: dict, batch_id: int):
     ok["total_profit"] = (ok["total_penjualan"] - ok["total_hpp"]).round(2)
     dikoreksi = int(((ok["subtotal"] - ok["total_penjualan"]).abs() > 0.5).sum())
 
-    fact = pd.DataFrame({
-        "time_id": ok["tgl_transaksi"].dt.strftime("%Y%m%d").astype(int),
-        "jam_id": ok["jam_id"].astype(int),
-        "produk_sk": ok["produk_sk"].astype(int), "outlet_sk": ok["outlet_sk"].astype(int),
-        "customer_sk": ok["customer_sk"].astype(int), "karyawan_sk": ok["karyawan_sk"].astype(int),
-        "promo_sk": ok["promo_sk"].astype(int), "metode_sk": ok["metode_sk"].astype(int),
-        "tipe_order_sk": ok["tipe_order_sk"].astype(int),
-        "no_struk": ok["no_struk"], "detail_id": ok["detail_id"].astype(int),
-        "qty_terjual": ok["qty"].astype(int), "harga_satuan": ok["harga_satuan"],
-        "nilai_diskon": ok["nilai_diskon"], "total_penjualan": ok["total_penjualan"],
-        "total_hpp": ok["total_hpp"], "total_profit": ok["total_profit"], "batch_id": batch_id,
-    })
-    rej = pd.DataFrame({
-        "run_id": batch_id, "sumber": "tb_transaksi_detail",
-        "kunci_sumber": reject["detail_id"].astype(str),
-        "alasan": reject["alasan"],
-        "data_mentah": reject[raw.columns].apply(lambda r: r.to_json(date_format="iso"), axis=1) if len(reject) else [],
-    })
+    fact = pd.DataFrame(
+        {
+            "time_id": ok["tgl_transaksi"].dt.strftime("%Y%m%d").astype(int),
+            "jam_id": ok["jam_id"].astype(int),
+            "produk_sk": ok["produk_sk"].astype(int),
+            "outlet_sk": ok["outlet_sk"].astype(int),
+            "customer_sk": ok["customer_sk"].astype(int),
+            "karyawan_sk": ok["karyawan_sk"].astype(int),
+            "promo_sk": ok["promo_sk"].astype(int),
+            "metode_sk": ok["metode_sk"].astype(int),
+            "tipe_order_sk": ok["tipe_order_sk"].astype(int),
+            "no_struk": ok["no_struk"],
+            "detail_id": ok["detail_id"].astype(int),
+            "qty_terjual": ok["qty"].astype(int),
+            "harga_satuan": ok["harga_satuan"],
+            "nilai_diskon": ok["nilai_diskon"],
+            "total_penjualan": ok["total_penjualan"],
+            "total_hpp": ok["total_hpp"],
+            "total_profit": ok["total_profit"],
+            "batch_id": batch_id,
+        }
+    )
+    rej = pd.DataFrame(
+        {
+            "run_id": batch_id,
+            "sumber": "tb_transaksi_detail",
+            "kunci_sumber": reject["detail_id"].astype(str),
+            "alasan": reject["alasan"],
+            "data_mentah": reject[raw.columns].apply(lambda r: r.to_json(date_format="iso"), axis=1)
+            if len(reject)
+            else [],
+        }
+    )
     stat = {"diekstrak": len(raw), "ditolak": len(reject), "dikoreksi": dikoreksi, "fakta": len(fact)}
     log.info(f"Fact penjualan: {len(fact):,} baris OK, {len(reject):,} ditolak, {dikoreksi:,} subtotal dikoreksi")
     return fact.reset_index(drop=True), rej.reset_index(drop=True), stat
@@ -272,12 +335,21 @@ def bangun_fact_transaksi(fact: pd.DataFrame, batch_id: int) -> pd.DataFrame:
     """Agregasi fact_penjualan ke grain 'satu struk'."""
     f = fact.assign(_promo=(fact["promo_sk"] != -1).astype(int))
     g = f.groupby("no_struk", sort=False)
-    ft = g.agg(time_id=("time_id", "first"), jam_id=("jam_id", "first"), outlet_sk=("outlet_sk", "first"),
-               customer_sk=("customer_sk", "first"), karyawan_sk=("karyawan_sk", "first"),
-               metode_sk=("metode_sk", "first"), tipe_order_sk=("tipe_order_sk", "first"),
-               jumlah_baris=("detail_id", "count"), jumlah_item=("qty_terjual", "sum"),
-               total_diskon=("nilai_diskon", "sum"), total_penjualan=("total_penjualan", "sum"),
-               total_hpp=("total_hpp", "sum"), total_profit=("total_profit", "sum"),
-               has_promo=("_promo", "max")).reset_index()
+    ft = g.agg(
+        time_id=("time_id", "first"),
+        jam_id=("jam_id", "first"),
+        outlet_sk=("outlet_sk", "first"),
+        customer_sk=("customer_sk", "first"),
+        karyawan_sk=("karyawan_sk", "first"),
+        metode_sk=("metode_sk", "first"),
+        tipe_order_sk=("tipe_order_sk", "first"),
+        jumlah_baris=("detail_id", "count"),
+        jumlah_item=("qty_terjual", "sum"),
+        total_diskon=("nilai_diskon", "sum"),
+        total_penjualan=("total_penjualan", "sum"),
+        total_hpp=("total_hpp", "sum"),
+        total_profit=("total_profit", "sum"),
+        has_promo=("_promo", "max"),
+    ).reset_index()
     ft["batch_id"] = batch_id
     return ft

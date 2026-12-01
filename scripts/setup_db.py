@@ -4,6 +4,7 @@ PERINGATAN: database lama dengan nama yang sama akan DIHAPUS (DROP DATABASE).
 
 Pemakaian:  python -m scripts.setup_db
 """
+
 import re
 from pathlib import Path
 
@@ -14,7 +15,7 @@ FILES = ["01_oltp_schema.sql", "02_dwh_schema.sql"]
 
 
 def split_statements(text: str):
-    text = re.sub(r"--[^\n]*", "", text)          # buang komentar
+    text = re.sub(r"--[^\n]*", "", text)  # buang komentar
     return [s.strip() for s in text.split(";") if s.strip()]
 
 
@@ -22,7 +23,7 @@ def run_file(raw_conn, path: Path):
     cur = raw_conn.cursor()
     stmts = split_statements(path.read_text(encoding="utf-8"))
     for stmt in stmts:
-        cur.execute(stmt)                          # tanpa argumen -> aman untuk karakter %
+        cur.execute(stmt)  # tanpa argumen -> aman untuk karakter %
     raw_conn.commit()
     cur.close()
     print(f"  {path.name}: {len(stmts)} statement dijalankan")

@@ -3,6 +3,7 @@ LOAD - memasukkan hasil transformasi ke data warehouse.
 Semua fungsi menerima satu 'connection' yang berada di dalam SATU transaksi database,
 sehingga bila ada error di tengah jalan seluruh perubahan di-rollback (all-or-nothing).
 """
+
 import logging
 from datetime import date, timedelta
 
@@ -32,7 +33,7 @@ def _insert_df(conn, tabel: str, df: pd.DataFrame, chunk: int = 5000):
     tbl = Table(tabel, MetaData(), autoload_with=conn)
     records = siap_db(df).to_dict("records")
     for i in range(0, len(records), chunk):
-        conn.execute(tbl.insert(), records[i:i + chunk])
+        conn.execute(tbl.insert(), records[i : i + chunk])
 
 
 # ---------------------------------------------------------------- reset (mode FULL)
@@ -60,7 +61,7 @@ def upsert_scd1(conn, tabel: str, df: pd.DataFrame, kunci: list) -> int:
     stmt = stmt.on_duplicate_key_update(**ubah) if ubah else stmt.prefix_with("IGNORE")
     records = siap_db(df).to_dict("records")
     for i in range(0, len(records), 2000):
-        conn.execute(stmt, records[i:i + 2000])
+        conn.execute(stmt, records[i : i + 2000])
     baru = _jumlah_baris(conn, tabel) - sebelum
     log.info(f"{tabel}: {len(df)} baris diproses, {baru} baru")
     return baru
@@ -81,20 +82,36 @@ def load_dim_produk_scd2(conn, versi: pd.DataFrame) -> int:
 
     _insert_df(conn, "dim_produk", baru)
     if len(lama):
-        conn.execute(text("""
+        conn.execute(
+            text("""
             UPDATE dim_produk SET nama_produk = :nama_produk, kategori = :kategori, ukuran = :ukuran,
                    valid_to = :valid_to, is_current = :is_current
             WHERE produk_id = :produk_id AND valid_from = :valid_from"""),
-            siap_db(lama[["produk_id", "nama_produk", "kategori", "ukuran", "valid_to",
-                          "is_current", "valid_from"]]).to_dict("records"))
+            siap_db(
+                lama[["produk_id", "nama_produk", "kategori", "ukuran", "valid_to", "is_current", "valid_from"]]
+            ).to_dict("records"),
+        )
     log.info(f"dim_produk (SCD2): {len(baru)} versi baru, {len(lama)} versi lama disinkronkan")
     return len(baru)
 
 
 # -------------------------------------------------- SCD Type 2 : dim_customer
 KOLOM_TIPE1_CUST = ["nama_customer", "jenis_kelamin", "kelompok_usia", "no_hp", "email", "kota"]
-KOLOM_INSERT_CUST = ["customer_id", "nama_customer", "jenis_kelamin", "kelompok_usia", "no_hp", "email", "kota",
-                     "tipe_pelanggan", "segmen_customer", "tgl_daftar", "valid_from", "valid_to", "is_current"]
+KOLOM_INSERT_CUST = [
+    "customer_id",
+    "nama_customer",
+    "jenis_kelamin",
+    "kelompok_usia",
+    "no_hp",
+    "email",
+    "kota",
+    "tipe_pelanggan",
+    "segmen_customer",
+    "tgl_daftar",
+    "valid_from",
+    "valid_to",
+    "is_current",
+]
 
 
 def load_dim_customer_scd2(conn, src: pd.DataFrame, as_of: date) -> dict:
@@ -104,10 +121,13 @@ def load_dim_customer_scd2(conn, src: pd.DataFrame, as_of: date) -> dict:
       - segmen berubah          : tutup versi lama (is_current=0, valid_to=as_of-1) + INSERT versi baru
       - atribut lain berubah    : UPDATE (Type 1) pada semua versi pelanggan tsb.
     """
-    cur = pd.read_sql(text("""
+    cur = pd.read_sql(
+        text("""
         SELECT customer_sk, customer_id, nama_customer, jenis_kelamin, kelompok_usia, no_hp, email, kota,
                segmen_customer, valid_from
-        FROM dim_customer WHERE is_current = 1 AND customer_id <> 0"""), conn)
+        FROM dim_customer WHERE is_current = 1 AND customer_id <> 0"""),
+        conn,
+    )
     cur = cur.rename(columns={"valid_from": "valid_from_lama"})
     m = src.merge(cur, on="customer_id", how="left", suffixes=("", "_lama"), indicator=True)
 
@@ -127,8 +147,9 @@ def load_dim_customer_scd2(conn, src: pd.DataFrame, as_of: date) -> dict:
         ubah["valid_from"] = [max(as_of, d + timedelta(days=1)) for d in vf_lama]
         ubah["valid_to"] = AKHIR
         ubah["is_current"] = 1
-        tutup = [{"sk": int(sk), "vt": vf - timedelta(days=1)}
-                 for sk, vf in zip(ubah["customer_sk"], ubah["valid_from"])]
+        tutup = [
+            {"sk": int(sk), "vt": vf - timedelta(days=1)} for sk, vf in zip(ubah["customer_sk"], ubah["valid_from"])
+        ]
         conn.execute(text("UPDATE dim_customer SET valid_to = :vt, is_current = 0 WHERE customer_sk = :sk"), tutup)
         _insert_df(conn, "dim_customer", ubah[KOLOM_INSERT_CUST])
 
@@ -138,13 +159,17 @@ def load_dim_customer_scd2(conn, src: pd.DataFrame, as_of: date) -> dict:
         beda |= ada[k].fillna("").astype(str) != ada[k + "_lama"].fillna("").astype(str)
     t1 = ada[beda]
     if len(t1):
-        conn.execute(text("""
+        conn.execute(
+            text("""
             UPDATE dim_customer SET nama_customer = :nama_customer, jenis_kelamin = :jenis_kelamin,
                    kelompok_usia = :kelompok_usia, no_hp = :no_hp, email = :email, kota = :kota
             WHERE customer_id = :customer_id"""),
-            siap_db(t1[["customer_id"] + KOLOM_TIPE1_CUST]).to_dict("records"))
-    log.info(f"dim_customer (SCD2): {len(baru)} pelanggan baru, {len(ubah)} versi baru (segmen berubah), "
-             f"{len(t1)} update Type 1")
+            siap_db(t1[["customer_id"] + KOLOM_TIPE1_CUST]).to_dict("records"),
+        )
+    log.info(
+        f"dim_customer (SCD2): {len(baru)} pelanggan baru, {len(ubah)} versi baru (segmen berubah), "
+        f"{len(t1)} update Type 1"
+    )
     return {"baru": len(baru), "versi_baru": len(ubah), "type1": len(t1)}
 
 
@@ -166,21 +191,26 @@ def load_fakta(conn, fact_penjualan: pd.DataFrame, fact_transaksi: pd.DataFrame,
     _insert_df(conn, "fact_penjualan", fact_penjualan)
     _insert_df(conn, "fact_transaksi", fact_transaksi)
     _insert_df(conn, "etl_reject", reject, chunk=500)
-    log.info(f"Fakta dimuat: fact_penjualan={len(fact_penjualan):,}, fact_transaksi={len(fact_transaksi):,}, "
-             f"reject={len(reject):,}")
+    log.info(
+        f"Fakta dimuat: fact_penjualan={len(fact_penjualan):,}, fact_transaksi={len(fact_transaksi):,}, "
+        f"reject={len(reject):,}"
+    )
 
 
 def refresh_agregat(conn, time_min: int, time_max: int):
     """Hitung ulang tabel agregat harian hanya untuk rentang tanggal yang terdampak batch ini."""
     p = {"a": int(time_min), "b": int(time_max)}
     conn.execute(text("DELETE FROM agg_penjualan_harian_outlet WHERE time_id BETWEEN :a AND :b"), p)
-    conn.execute(text("""
+    conn.execute(
+        text("""
         INSERT INTO agg_penjualan_harian_outlet
             (time_id, outlet_sk, jumlah_transaksi, jumlah_item, total_diskon, total_penjualan, total_profit)
         SELECT time_id, outlet_sk, COUNT(*), SUM(jumlah_item), SUM(total_diskon),
                SUM(total_penjualan), SUM(total_profit)
         FROM fact_transaksi WHERE time_id BETWEEN :a AND :b
-        GROUP BY time_id, outlet_sk"""), p)
+        GROUP BY time_id, outlet_sk"""),
+        p,
+    )
     log.info(f"agg_penjualan_harian_outlet di-refresh untuk time_id {time_min}-{time_max}")
 
 
@@ -196,18 +226,32 @@ def simpan_watermark(conn, nilai: int):
 
 def mulai_log(dwh, mode: str, as_of: date) -> int:
     with dwh.begin() as c:
-        r = c.execute(text("INSERT INTO etl_log (mode_run, as_of_date, start_time, status) "
-                           "VALUES (:m, :a, NOW(), 'RUNNING')"), {"m": mode, "a": as_of})
+        r = c.execute(
+            text("INSERT INTO etl_log (mode_run, as_of_date, start_time, status) VALUES (:m, :a, NOW(), 'RUNNING')"),
+            {"m": mode, "a": as_of},
+        )
         return int(r.lastrowid)
 
 
 def selesai_log(dwh, run_id: int, status: str, stat: dict, pesan: str = ""):
     with dwh.begin() as c:
-        c.execute(text("""
+        c.execute(
+            text("""
             UPDATE etl_log SET end_time = NOW(), status = :s, rows_extracted = :e, rows_rejected = :r,
                    rows_corrected = :c, rows_fact_penjualan = :fp, rows_fact_transaksi = :ft,
                    scd2_produk_baru = :sp, scd2_customer_baru = :sc, watermark_akhir = :w, pesan = :p
             WHERE run_id = :id"""),
-            {"s": status, "e": stat.get("diekstrak", 0), "r": stat.get("ditolak", 0), "c": stat.get("dikoreksi", 0),
-             "fp": stat.get("fakta", 0), "ft": stat.get("fakta_trx", 0), "sp": stat.get("scd2_produk", 0),
-             "sc": stat.get("scd2_customer", 0), "w": stat.get("watermark"), "p": pesan[:60000], "id": run_id})
+            {
+                "s": status,
+                "e": stat.get("diekstrak", 0),
+                "r": stat.get("ditolak", 0),
+                "c": stat.get("dikoreksi", 0),
+                "fp": stat.get("fakta", 0),
+                "ft": stat.get("fakta_trx", 0),
+                "sp": stat.get("scd2_produk", 0),
+                "sc": stat.get("scd2_customer", 0),
+                "w": stat.get("watermark"),
+                "p": pesan[:60000],
+                "id": run_id,
+            },
+        )

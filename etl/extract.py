@@ -4,6 +4,7 @@ EXTRACT - membaca data dari database operasional (OLTP).
   * Transaksi     : dibaca INKREMENTAL memakai watermark transaksi_id
                     (hanya transaksi baru sejak run sukses terakhir).
 """
+
 import logging
 
 import pandas as pd

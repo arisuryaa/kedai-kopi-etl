@@ -6,6 +6,7 @@ Pemakaian (jalankan dari folder root project):
     python -m etl.main --full           # kosongkan DWH lalu muat ulang semuanya
     python -m etl.main --as-of 2026-10-01   # tanggal efektif untuk perubahan SCD Type 2 (default: hari ini)
 """
+
 import argparse
 import logging
 import time
@@ -17,8 +18,9 @@ import pandas as pd
 from config import get_dwh_engine, get_oltp_engine
 from etl import extract, load, transform
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s | %(levelname)-7s | %(name)-13s | %(message)s",
-                    datefmt="%H:%M:%S")
+logging.basicConfig(
+    level=logging.INFO, format="%(asctime)s | %(levelname)-7s | %(name)-13s | %(message)s", datefmt="%H:%M:%S"
+)
 log = logging.getLogger("etl.main")
 
 
