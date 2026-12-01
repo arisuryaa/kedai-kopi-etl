@@ -14,10 +14,10 @@ interface Categories {
   segments: Dataset
 }
 
-const CATEGORY_ORDER = ["Coffee", "Non-Coffee", "Snacks"]
+const CATEGORY_ORDER = ["Kopi", "Non-Kopi", "Makanan Ringan"]
 const key = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "_")
 
-/** Turn long rows (one per year+category) into one row per year with a column per category. */
+/** Ubah baris panjang (satu per tahun+kategori) menjadi satu baris per tahun dengan kolom per kategori. */
 function pivot(rows: Row[], index: string, column: string, value: string): Row[] {
   const out = new Map<string, Row>()
   for (const r of rows) {
@@ -35,8 +35,8 @@ export function CategoriesPage() {
   return (
     <>
       <PageHeader
-        title="Categories & Segments"
-        description="How Coffee, Non-Coffee and Snacks perform, and who buys them."
+        title="Kategori & Segmen"
+        description="Performa Kopi, Non-Kopi, dan Makanan Ringan, serta siapa pembelinya."
       />
       <QueryState query={query}>
         {(d) => {
@@ -46,19 +46,24 @@ export function CategoriesPage() {
           return (
             <>
               <Section
-                title="Revenue per category per year"
-                description="With each category's share of that year's revenue (vw_kategori_tahunan)."
+                title="Omzet per kategori per tahun"
+                description="Beserta kontribusi tiap kategori terhadap omzet tahun tersebut (vw_kategori_tahunan)."
                 sql={d.yearly.sql}
                 table={
                   <DataTable
                     rows={d.yearly.rows}
                     columns={[
-                      { key: "tahun", label: "Year" },
-                      { key: "kategori", label: "Category" },
-                      { key: "qty_terjual", label: "Items sold", align: "right", format: (v) => num(v) },
-                      { key: "omset", label: "Revenue", align: "right", format: rupiah },
-                      { key: "profit", label: "Profit", align: "right", format: rupiah },
-                      { key: "kontribusi_omset_persen", label: "Share of revenue", align: "right", format: (v) => pct(v) },
+                      { key: "tahun", label: "Tahun" },
+                      { key: "kategori", label: "Kategori" },
+                      { key: "qty_terjual", label: "Item terjual", align: "right", format: (v) => num(v) },
+                      { key: "omset", label: "Omzet", align: "right", format: rupiah },
+                      { key: "profit", label: "Laba", align: "right", format: rupiah },
+                      {
+                        key: "kontribusi_omset_persen",
+                        label: "Kontribusi omzet",
+                        align: "right",
+                        format: (v) => pct(v),
+                      },
                     ]}
                   />
                 }
@@ -72,18 +77,18 @@ export function CategoriesPage() {
                 />
               </Section>
               <Section
-                title={`Slice and dice: category × customer type, ${d.year}`}
-                description="Items sold to members vs walk-in customers (vw_kategori_segmen)."
+                title={`Slice and dice: kategori × tipe pelanggan, ${d.year}`}
+                description="Item yang dibeli member vs pelanggan walk-in (vw_kategori_segmen)."
                 sql={d.segments.sql.replace(":year", String(d.year))}
                 action={<YearSelect years={years} value={d.year} onChange={setYear} />}
                 table={
                   <DataTable
                     rows={d.segments.rows}
                     columns={[
-                      { key: "kategori", label: "Category" },
-                      { key: "tipe_pelanggan", label: "Customer type" },
-                      { key: "qty", label: "Items sold", align: "right", format: (v) => num(v) },
-                      { key: "omset", label: "Revenue", align: "right", format: rupiah },
+                      { key: "kategori", label: "Kategori" },
+                      { key: "tipe_pelanggan", label: "Tipe pelanggan" },
+                      { key: "qty", label: "Item terjual", align: "right", format: (v) => num(v) },
+                      { key: "omset", label: "Omzet", align: "right", format: rupiah },
                     ]}
                   />
                 }
@@ -92,7 +97,7 @@ export function CategoriesPage() {
                   data={pivot(d.segments.rows, "kategori", "tipe_pelanggan", "qty")}
                   x="kategori"
                   series={memberTypes.map((m) => ({ key: key(m), label: m }))}
-                  format={(v) => `${num(v)} items`}
+                  format={(v) => `${num(v)} item`}
                   axisFormat={numShort}
                 />
               </Section>

@@ -26,9 +26,9 @@ kedai_kopi_etl/
 │   ├── transform.py           # T : bersihkan, standarkan, hitung pre-kalkulasi, lookup SK
 │   ├── load.py                # L : upsert SCD1, SCD2, bulk insert fakta, agregat, log
 │   └── main.py                # orkestrasi: python -m etl.main
-├── api/                       # dashboard backend (FastAPI): runs the views/queries and the ETL jobs
-├── web/                       # dashboard frontend (React + shadcn/ui)
-└── run_ui.py                  # starts the dashboard (API + frontend) with one command
+├── api/                       # backend dasbor (FastAPI): menjalankan view/query dan proses ETL
+├── web/                       # frontend dasbor (React + shadcn/ui)
+└── run_ui.py                  # menjalankan dasbor (API + frontend) dengan satu perintah
 ```
 
 ## 2. Prasyarat & Instalasi
@@ -69,23 +69,23 @@ ke harga lama.
 Opsi ETL: `--full` (kosongkan DWH lalu muat ulang), `--as-of YYYY-MM-DD` (tanggal efektif perubahan SCD2,
 default hari ini).
 
-### Dashboard (web UI)
+### Dasbor (web UI)
 
-A browser dashboard (in English) for presenting the project without opening MySQL. It shows every analysis
-from `sql/02_dwh_schema.sql` / `sql/03_analysis_queries.sql` as charts and tables (each with its SQL), runs
-`simulate_changes` and the ETL with live console output, and shows the SCD Type 2 history and data-quality
-results.
+Dasbor di browser untuk presentasi tanpa perlu membuka MySQL. Semua analisis dari `sql/02_dwh_schema.sql` /
+`sql/03_analysis_queries.sql` ditampilkan sebagai grafik dan tabel (masing-masing beserta SQL-nya), tombol untuk
+menjalankan `simulate_changes` dan ETL dengan output konsol langsung, serta histori SCD Type 2 dan hasil
+pembersihan data.
 
-Extra requirement: **Node.js 20+** (for the frontend). Then, from the project root:
+Prasyarat tambahan: **Node.js 20+** (untuk frontend). Lalu dari folder root project:
 
 ```powershell
-.venv\Scripts\python -m pip install -r requirements.txt   # once (adds FastAPI + uvicorn)
-.venv\Scripts\python run_ui.py                            # starts everything, opens http://localhost:5173
+.venv\Scripts\python -m pip install -r requirements.txt   # sekali saja (menambah FastAPI + uvicorn)
+.venv\Scripts\python run_ui.py                            # menjalankan semuanya, membuka http://localhost:5173
 ```
 
-The first start runs `npm install` in `web/`. The databases must already exist and be loaded (steps 1–3
-above). Press `Ctrl+C` to stop. The API pre-computes all pages at start-up (about a minute) and again after
-each ETL run, so pages open instantly during a demo.
+Saat pertama kali dijalankan, `npm install` dijalankan otomatis di `web/`. Kedua database harus sudah dibuat dan
+terisi (langkah 1–3 di atas). Tekan `Ctrl+C` untuk berhenti. API menghitung semua halaman di awal (sekitar
+1 menit) dan setiap kali ETL selesai, sehingga halaman langsung terbuka saat demo.
 
 ## 4. Desain Database
 

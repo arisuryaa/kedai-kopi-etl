@@ -16,7 +16,7 @@ export function DataTable({
   columns,
   rows,
   maxHeight,
-  empty = "No rows.",
+  empty = "Tidak ada data.",
   rowClassName,
 }: {
   columns: Column[]

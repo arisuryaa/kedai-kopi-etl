@@ -6,12 +6,12 @@ import { api, type JobView } from "@/lib/api"
 
 const FINISHED_MESSAGES = {
   simulate: {
-    success: "New activity was added to the OLTP. Run the ETL to load it into the warehouse.",
-    failed: "The simulation failed. See the console output.",
+    success: "Aktivitas baru sudah ditambahkan ke OLTP. Jalankan ETL untuk memuatnya ke data warehouse.",
+    failed: "Simulasi gagal. Lihat output konsol.",
   },
   etl: {
-    success: "ETL finished. Every page now shows the new warehouse data.",
-    failed: "The ETL run failed and was rolled back. See the console output.",
+    success: "ETL selesai. Semua halaman sekarang menampilkan data warehouse terbaru.",
+    failed: "ETL gagal dan semua perubahan di-rollback. Lihat output konsol.",
   },
 }
 

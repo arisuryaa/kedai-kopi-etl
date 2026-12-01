@@ -15,8 +15,8 @@ export function OutletsPage() {
   return (
     <>
       <PageHeader
-        title="Outlets & Regions"
-        description="Roll-up to region (Bali, Java), then drill down to the five outlets."
+        title="Outlet & Region"
+        description="Roll-up ke region (Bali, Jawa), lalu drill-down ke lima outlet."
       />
       <QueryState query={query}>
         {(d) => {
@@ -25,16 +25,16 @@ export function OutletsPage() {
             <>
               <Section
                 title="Per region (roll-up)"
-                description="Revenue and profit per region (query 2)."
+                description="Omzet dan laba per region (query no. 2)."
                 sql={d.regions.sql}
-                mainLabel="Summary"
+                mainLabel="Ringkasan"
                 table={
                   <DataTable
                     rows={d.regions.rows}
                     columns={[
                       { key: "region", label: "Region" },
-                      { key: "omset", label: "Revenue", align: "right", format: rupiah },
-                      { key: "profit", label: "Profit", align: "right", format: rupiah },
+                      { key: "omset", label: "Omzet", align: "right", format: rupiah },
+                      { key: "profit", label: "Laba", align: "right", format: rupiah },
                     ]}
                   />
                 }
@@ -45,14 +45,14 @@ export function OutletsPage() {
                       key={String(r.region)}
                       label={String(r.region)}
                       value={rupiahShort(r.omset)}
-                      hint={`${pct((100 * Number(r.omset)) / total)} of all revenue · ${rupiahShort(r.profit)} profit`}
+                      hint={`${pct((100 * Number(r.omset)) / total)} dari total omzet · laba ${rupiahShort(r.profit)}`}
                     />
                   ))}
                 </div>
               </Section>
               <Section
                 title="Per outlet (drill-down)"
-                description="Total revenue per outlet, all years (vw_performa_outlet). Newer outlets have had less time to sell."
+                description="Total omzet per outlet, semua tahun (vw_performa_outlet). Outlet yang lebih baru punya waktu berjualan lebih singkat."
                 sql={d.outlets.sql}
                 table={
                   <DataTable
@@ -60,9 +60,9 @@ export function OutletsPage() {
                     columns={[
                       { key: "region", label: "Region" },
                       { key: "nama_outlet", label: "Outlet" },
-                      { key: "jumlah_transaksi", label: "Transactions", align: "right", format: (v) => num(v) },
-                      { key: "total_omset", label: "Revenue", align: "right", format: rupiah },
-                      { key: "total_profit", label: "Profit", align: "right", format: rupiah },
+                      { key: "jumlah_transaksi", label: "Transaksi", align: "right", format: (v) => num(v) },
+                      { key: "total_omset", label: "Omzet", align: "right", format: rupiah },
+                      { key: "total_profit", label: "Laba", align: "right", format: rupiah },
                       { key: "margin_persen", label: "Margin", align: "right", format: (v) => pct(v) },
                     ]}
                   />
@@ -74,7 +74,7 @@ export function OutletsPage() {
                     outlet: `${String(r.nama_outlet).replace("Kedai Kopi Nusantara ", "")} (${r.region})`,
                   }))}
                   x="outlet"
-                  series={[{ key: "total_omset", label: "Revenue" }]}
+                  series={[{ key: "total_omset", label: "Omzet" }]}
                   format={rupiah}
                   axisFormat={rupiahShort}
                   labelWidth={150}

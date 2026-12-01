@@ -15,13 +15,13 @@ interface Revenue {
 }
 
 const SERIES = [
-  { key: "total_omset", label: "Revenue" },
-  { key: "total_profit", label: "Profit" },
+  { key: "total_omset", label: "Omzet" },
+  { key: "total_profit", label: "Laba" },
 ]
 
 const COLUMNS = [
-  { key: "total_omset", label: "Revenue", align: "right" as const, format: rupiah },
-  { key: "total_profit", label: "Profit", align: "right" as const, format: rupiah },
+  { key: "total_omset", label: "Omzet", align: "right" as const, format: rupiah },
+  { key: "total_profit", label: "Laba", align: "right" as const, format: rupiah },
   { key: "margin_persen", label: "Margin", align: "right" as const, format: (v: Value) => pct(v) },
 ]
 
@@ -31,8 +31,8 @@ export function RevenuePage() {
   return (
     <>
       <PageHeader
-        title="Revenue & Profit"
-        description="Roll-up: total revenue and profit per year. Drill-down: the months of one year."
+        title="Omzet & Laba"
+        description="Roll-up: total omzet dan laba per tahun. Drill-down: bulan-bulan dalam satu tahun."
       />
       <QueryState query={query}>
         {(d) => {
@@ -40,24 +40,22 @@ export function RevenuePage() {
           return (
             <div className="grid gap-4 xl:grid-cols-2">
               <Section
-                title="Per year (roll-up)"
-                description="The business grows every year as new outlets open. The latest year may not be complete yet."
+                title="Per tahun (roll-up)"
+                description="Bisnis tumbuh setiap tahun karena outlet baru dibuka. Tahun terakhir mungkin belum lengkap."
                 sql={d.yearly.sql}
-                table={
-                  <DataTable rows={d.yearly.rows} columns={[{ key: "tahun", label: "Year" }, ...COLUMNS]} />
-                }
+                table={<DataTable rows={d.yearly.rows} columns={[{ key: "tahun", label: "Tahun" }, ...COLUMNS]} />}
               >
                 <ColumnChart data={d.yearly.rows} x="tahun" series={SERIES} format={rupiah} axisFormat={rupiahShort} />
               </Section>
               <Section
-                title={`Per month in ${d.year} (drill-down)`}
-                description="Pick a year to drill into."
+                title={`Per bulan di tahun ${d.year} (drill-down)`}
+                description="Pilih tahun untuk melihat detail per bulan."
                 sql={d.monthly.sql.replace(":year", String(d.year))}
                 action={<YearSelect years={years} value={d.year} onChange={setYear} />}
                 table={
                   <DataTable
                     rows={d.monthly.rows}
-                    columns={[{ key: "bulan_no", label: "Month", format: (v) => MONTHS[Number(v) - 1] }, ...COLUMNS]}
+                    columns={[{ key: "bulan_no", label: "Bulan", format: (v) => MONTHS[Number(v) - 1] }, ...COLUMNS]}
                   />
                 }
               >

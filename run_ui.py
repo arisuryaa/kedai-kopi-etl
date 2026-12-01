@@ -49,23 +49,23 @@ def stop(proc: subprocess.Popen):
 def main():
     npm = shutil.which("npm")
     if not npm:
-        sys.exit("npm was not found. Install Node.js (https://nodejs.org) and try again.")
+        sys.exit("npm tidak ditemukan. Install Node.js (https://nodejs.org) lalu coba lagi.")
     if not (WEB / "node_modules").exists():
-        print("Installing dashboard dependencies (first run only) ...")
+        print("Menginstal dependensi dasbor (hanya saat pertama kali) ...")
         subprocess.run([npm, "install"], cwd=WEB, check=True)
 
-    print("Starting the API on http://127.0.0.1:8000 ...")
+    print("Menjalankan API di http://127.0.0.1:8000 ...")
     api = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "api.main:app", "--host", "127.0.0.1", "--port", "8000"], cwd=ROOT
     )
-    print(f"Starting the dashboard on {UI_URL} ...")
+    print(f"Menjalankan dasbor di {UI_URL} ...")
     ui = subprocess.Popen([npm, "run", "dev", "--", "--port", "5173", "--strictPort"], cwd=WEB)
 
     try:
         if not wait_for(API_URL, 30):
-            print("The API did not start. Check the messages above (is MySQL running? is config.py correct?).")
+            print("API gagal berjalan. Periksa pesan di atas (apakah MySQL berjalan? apakah config.py sudah benar?).")
         elif wait_for(UI_URL, 60):
-            print(f"\nDashboard ready: {UI_URL}  (press Ctrl+C to stop)\n")
+            print(f"\nDasbor siap: {UI_URL}  (tekan Ctrl+C untuk berhenti)\n")
             if "--no-browser" not in sys.argv:
                 webbrowser.open(UI_URL)
         while api.poll() is None and ui.poll() is None:
@@ -73,7 +73,7 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        print("\nStopping ...")
+        print("\nMenghentikan ...")
         stop(ui)
         stop(api)
 

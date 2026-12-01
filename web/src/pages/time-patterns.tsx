@@ -20,7 +20,10 @@ export function TimePatternsPage() {
   const query = useApi<TimePatterns>("/analysis/time-patterns")
   return (
     <>
-      <PageHeader title="Time Patterns" description="When customers buy: day type, hour of the day, and holidays." />
+      <PageHeader
+        title="Pola Waktu"
+        description="Kapan pelanggan membeli: jenis hari, jam dalam sehari, dan hari libur."
+      />
       <QueryState query={query}>
         {(d) => {
           const weekday = d.weekday_weekend.rows.find((r) => String(r.tipe_hari).startsWith("Weekday"))
@@ -30,50 +33,59 @@ export function TimePatternsPage() {
           return (
             <>
               <Section
-                title="Weekday vs weekend"
-                description="Average per calendar day, across all outlets (vw_weekday_weekend)."
+                title="Hari kerja vs akhir pekan"
+                description="Rata-rata per hari kalender, gabungan semua outlet (vw_weekday_weekend)."
                 sql={d.weekday_weekend.sql}
-                mainLabel="Summary"
+                mainLabel="Ringkasan"
                 table={
                   <DataTable
                     rows={d.weekday_weekend.rows}
                     columns={[
-                      { key: "tipe_hari", label: "Day type" },
-                      { key: "jumlah_hari", label: "Days", align: "right", format: (v) => num(v) },
-                      { key: "rata_omset_per_hari", label: "Avg revenue / day", align: "right", format: rupiah },
-                      { key: "rata_transaksi_per_hari", label: "Avg transactions / day", align: "right", format: (v) => num(v) },
+                      { key: "tipe_hari", label: "Jenis hari" },
+                      { key: "jumlah_hari", label: "Jumlah hari", align: "right", format: (v) => num(v) },
+                      { key: "rata_omset_per_hari", label: "Rata-rata omzet / hari", align: "right", format: rupiah },
+                      {
+                        key: "rata_transaksi_per_hari",
+                        label: "Rata-rata transaksi / hari",
+                        align: "right",
+                        format: (v) => num(v),
+                      },
                     ]}
                   />
                 }
               >
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Stat label="Weekday · revenue per day" value={rupiahShort(weekday?.rata_omset_per_hari)} hint={`${num(weekday?.jumlah_hari)} days`} />
                   <Stat
-                    label="Weekend · revenue per day"
-                    value={rupiahShort(weekend?.rata_omset_per_hari)}
-                    hint={`${signedPct(uplift(weekday, weekend, "rata_omset_per_hari"))} vs weekday · ${num(weekend?.jumlah_hari)} days`}
+                    label="Hari kerja · omzet per hari"
+                    value={rupiahShort(weekday?.rata_omset_per_hari)}
+                    hint={`${num(weekday?.jumlah_hari)} hari`}
                   />
-                  <Stat label="Weekday · transactions per day" value={num(weekday?.rata_transaksi_per_hari)} />
                   <Stat
-                    label="Weekend · transactions per day"
+                    label="Akhir pekan · omzet per hari"
+                    value={rupiahShort(weekend?.rata_omset_per_hari)}
+                    hint={`${signedPct(uplift(weekday, weekend, "rata_omset_per_hari"))} dibanding hari kerja · ${num(weekend?.jumlah_hari)} hari`}
+                  />
+                  <Stat label="Hari kerja · transaksi per hari" value={num(weekday?.rata_transaksi_per_hari)} />
+                  <Stat
+                    label="Akhir pekan · transaksi per hari"
                     value={num(weekend?.rata_transaksi_per_hari)}
-                    hint={`${signedPct(uplift(weekday, weekend, "rata_transaksi_per_hari"))} vs weekday`}
+                    hint={`${signedPct(uplift(weekday, weekend, "rata_transaksi_per_hari"))} dibanding hari kerja`}
                   />
                 </div>
               </Section>
 
               <Section
-                title="Busy hours"
-                description="Number of receipts per hour of the day, all years (query 3). Hover a bar for the average receipt."
+                title="Jam sibuk"
+                description="Jumlah struk per jam, semua tahun (query no. 3). Arahkan kursor ke batang untuk melihat rata-rata nilai struk."
                 sql={d.hourly.sql}
                 table={
                   <DataTable
                     rows={d.hourly.rows}
                     columns={[
-                      { key: "label_jam", label: "Hour" },
-                      { key: "periode", label: "Part of day" },
-                      { key: "jumlah_struk", label: "Receipts", align: "right", format: (v) => num(v) },
-                      { key: "rata_struk", label: "Avg receipt", align: "right", format: rupiah },
+                      { key: "label_jam", label: "Jam" },
+                      { key: "periode", label: "Periode" },
+                      { key: "jumlah_struk", label: "Jumlah struk", align: "right", format: (v) => num(v) },
+                      { key: "rata_struk", label: "Rata-rata struk", align: "right", format: rupiah },
                     ]}
                   />
                 }
@@ -82,34 +94,42 @@ export function TimePatternsPage() {
                   data={d.hourly.rows}
                   x="label_jam"
                   xFormat={(v) => v.slice(0, 5)}
-                  series={[{ key: "jumlah_struk", label: "Receipts" }]}
+                  series={[{ key: "jumlah_struk", label: "Jumlah struk" }]}
                   format={(v) => num(v)}
                   height={300}
                 />
               </Section>
 
               <Section
-                title="National holidays vs normal days"
-                description="Average revenue per day; holidays come from the Indonesian calendar in dim_waktu (query 4)."
+                title="Hari libur nasional vs hari biasa"
+                description="Rata-rata omzet per hari; daftar hari libur diambil dari kalender Indonesia di dim_waktu (query no. 4)."
                 sql={d.holiday.sql}
-                mainLabel="Summary"
+                mainLabel="Ringkasan"
                 table={
                   <DataTable
                     rows={d.holiday.rows}
                     columns={[
-                      { key: "is_holiday", label: "Day type", format: (v) => (Number(v) ? "National holiday" : "Normal day") },
-                      { key: "jumlah_hari", label: "Days", align: "right", format: (v) => num(v) },
-                      { key: "rata_omset_per_hari", label: "Avg revenue / day", align: "right", format: rupiah },
+                      {
+                        key: "is_holiday",
+                        label: "Jenis hari",
+                        format: (v) => (Number(v) ? "Libur nasional" : "Hari biasa"),
+                      },
+                      { key: "jumlah_hari", label: "Jumlah hari", align: "right", format: (v) => num(v) },
+                      { key: "rata_omset_per_hari", label: "Rata-rata omzet / hari", align: "right", format: rupiah },
                     ]}
                   />
                 }
               >
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Stat label="Normal day · revenue per day" value={rupiahShort(normal?.rata_omset_per_hari)} hint={`${num(normal?.jumlah_hari)} days`} />
                   <Stat
-                    label="National holiday · revenue per day"
+                    label="Hari biasa · omzet per hari"
+                    value={rupiahShort(normal?.rata_omset_per_hari)}
+                    hint={`${num(normal?.jumlah_hari)} hari`}
+                  />
+                  <Stat
+                    label="Libur nasional · omzet per hari"
                     value={rupiahShort(holiday?.rata_omset_per_hari)}
-                    hint={`${signedPct(uplift(normal, holiday, "rata_omset_per_hari"))} vs normal days · ${num(holiday?.jumlah_hari)} days`}
+                    hint={`${signedPct(uplift(normal, holiday, "rata_omset_per_hari"))} dibanding hari biasa · ${num(holiday?.jumlah_hari)} hari`}
                   />
                 </div>
               </Section>

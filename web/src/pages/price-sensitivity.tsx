@@ -24,8 +24,8 @@ export function PriceSensitivityPage() {
   return (
     <>
       <PageHeader
-        title="Price Sensitivity"
-        description="dim_produk keeps every past price (SCD Type 2), so each sale is linked to the price that applied on that day."
+        title="Sensitivitas Harga"
+        description="dim_produk menyimpan semua harga lama (SCD Type 2), sehingga setiap penjualan terhubung ke harga yang berlaku pada hari itu."
       />
       <QueryState query={query}>
         {(d) => {
@@ -33,19 +33,19 @@ export function PriceSensitivityPage() {
           return (
             <>
               <Section
-                title={`Price history: ${selected?.label ?? d.product}`}
-                description="Every version of the product in dim_produk. A new row is added when the price changes; old rows are closed, never overwritten (query 11)."
+                title={`Riwayat harga: ${selected?.label ?? d.product}`}
+                description="Semua versi produk di dim_produk. Saat harga berubah, baris baru ditambahkan; baris lama ditutup, tidak pernah ditimpa (query no. 11)."
                 sql={d.versions.sql.replace(":product", `'${d.product}'`)}
-                mainLabel="Versions"
+                mainLabel="Versi"
                 action={
                   <Select value={d.product} onValueChange={setProduct}>
-                    <SelectTrigger size="sm" className="w-64" aria-label="Product">
+                    <SelectTrigger size="sm" className="w-64" aria-label="Produk">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       {d.products.map((p) => (
                         <SelectItem key={p.value} value={p.value}>
-                          {p.label} · {p.versions} {p.versions === 1 ? "version" : "versions"}
+                          {p.label} · {p.versions} versi
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -57,50 +57,64 @@ export function PriceSensitivityPage() {
                   rowClassName={(r) => (Number(r.is_current) ? "bg-primary/5" : undefined)}
                   columns={[
                     { key: "produk_sk", label: "Surrogate key", className: "font-mono text-xs" },
-                    { key: "ukuran", label: "Size" },
-                    { key: "harga_jual", label: "Price", align: "right", format: rupiah },
-                    { key: "hpp", label: "Cost (COGS)", align: "right", format: rupiah },
-                    { key: "valid_from", label: "Valid from", format: (v) => date(v) },
-                    { key: "valid_to", label: "Valid to", format: (v) => date(v) },
+                    { key: "ukuran", label: "Ukuran" },
+                    { key: "harga_jual", label: "Harga jual", align: "right", format: rupiah },
+                    { key: "hpp", label: "HPP", align: "right", format: rupiah },
+                    { key: "valid_from", label: "Berlaku dari", format: (v) => date(v) },
+                    { key: "valid_to", label: "Berlaku sampai", format: (v) => date(v) },
                     {
                       key: "is_current",
                       label: "Status",
-                      format: (v) =>
-                        Number(v) ? <Badge>Current</Badge> : <Badge variant="outline">Historical</Badge>,
+                      format: (v) => (Number(v) ? <Badge>Berlaku</Badge> : <Badge variant="outline">Histori</Badge>),
                     },
                   ]}
                 />
               </Section>
 
               <Section
-                title="Price elasticity after each price change"
+                title="Elastisitas harga setelah setiap perubahan harga"
                 description={
                   <>
-                    Raw quantity rises over time because the business keeps growing, so elasticity uses the product's{" "}
-                    <i>share</i> of all items sold. Elasticity = % change in share ÷ % change in price. Below −1, demand
-                    reacted strongly (vw_sensitivitas_harga).
+                    Jumlah item mentah naik terus karena bisnis tumbuh, jadi elastisitas memakai <i>pangsa</i> produk
+                    terhadap total item terjual. Elastisitas = % perubahan pangsa ÷ % perubahan harga. Di bawah −1
+                    berarti permintaan bereaksi kuat (vw_sensitivitas_harga).
                   </>
                 }
                 sql={d.elasticity.sql}
                 action={
                   <div className="flex gap-3">
-                    <Swatch color="var(--negative)">Share fell</Swatch>
-                    <Swatch color="var(--positive)">Share rose</Swatch>
+                    <Swatch color="var(--negative)">Pangsa turun</Swatch>
+                    <Swatch color="var(--positive)">Pangsa naik</Swatch>
                   </div>
                 }
                 table={
                   <DataTable
                     rows={d.elasticity.rows}
                     columns={[
-                      { key: "nama_produk", label: "Product" },
-                      { key: "ukuran", label: "Size" },
-                      { key: "valid_from", label: "New price from", format: (v) => date(v) },
-                      { key: "harga_jual", label: "New price", align: "right", format: rupiah },
-                      { key: "perubahan_harga_persen", label: "Price change", align: "right", format: (v) => signedPct(v) },
-                      { key: "perubahan_qty_mentah_persen", label: "Raw qty / month", align: "right", format: (v) => signedPct(v) },
-                      { key: "pangsa_qty_persen", label: "Share of items", align: "right", format: (v) => pct(v, 2) },
-                      { key: "perubahan_pangsa_persen", label: "Share change", align: "right", format: (v) => signedPct(v) },
-                      { key: "elastisitas", label: "Elasticity", align: "right", format: (v) => num(v, 2) },
+                      { key: "nama_produk", label: "Produk" },
+                      { key: "ukuran", label: "Ukuran" },
+                      { key: "valid_from", label: "Harga baru sejak", format: (v) => date(v) },
+                      { key: "harga_jual", label: "Harga baru", align: "right", format: rupiah },
+                      {
+                        key: "perubahan_harga_persen",
+                        label: "Perubahan harga",
+                        align: "right",
+                        format: (v) => signedPct(v),
+                      },
+                      {
+                        key: "perubahan_qty_mentah_persen",
+                        label: "Qty mentah / bulan",
+                        align: "right",
+                        format: (v) => signedPct(v),
+                      },
+                      { key: "pangsa_qty_persen", label: "Pangsa item", align: "right", format: (v) => pct(v, 2) },
+                      {
+                        key: "perubahan_pangsa_persen",
+                        label: "Perubahan pangsa",
+                        align: "right",
+                        format: (v) => signedPct(v),
+                      },
+                      { key: "elastisitas", label: "Elastisitas", align: "right", format: (v) => num(v, 2) },
                     ]}
                   />
                 }
@@ -111,7 +125,7 @@ export function PriceSensitivityPage() {
                     label: `${r.nama_produk} (${r.ukuran}) · ${date(r.valid_from)}`,
                   }))}
                   x="label"
-                  series={[{ key: "elastisitas", label: "Elasticity" }]}
+                  series={[{ key: "elastisitas", label: "Elastisitas" }]}
                   format={(v) => num(v, 2)}
                   axisFormat={(v) => num(v, 1)}
                   colorOf={(r) => (Number(r.elastisitas) < 0 ? "var(--negative)" : "var(--positive)")}

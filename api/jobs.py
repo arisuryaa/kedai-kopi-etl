@@ -12,8 +12,6 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from api.translate import tr_log
-
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -64,7 +62,7 @@ def start(kind: str, label: str, module_args: list[str]) -> Job:
     global _current, _next_id
     with _lock:
         if _current and _current.status == "running":
-            raise JobBusy(f"'{_current.label}' is still running")
+            raise JobBusy(f"'{_current.label}' masih berjalan")
         job = Job(id=_next_id, kind=kind, label=label, command=["-m", *module_args])
         _next_id += 1
         _current = job
@@ -87,7 +85,7 @@ def _run(job: Job):
             errors="replace",
         )
         for raw in proc.stdout:
-            line = tr_log(raw.rstrip("\n"))
+            line = raw.rstrip("\n")
             job.lines.append(line)
             if job.kind == "etl":
                 if "[1/3]" in line:
@@ -99,7 +97,7 @@ def _run(job: Job):
         job.return_code = proc.wait()
         status = "success" if job.return_code == 0 else "failed"
     except Exception as e:  # e.g. the interpreter could not be started
-        job.lines.append(f"Could not start the job: {e}")
+        job.lines.append(f"Proses tidak dapat dijalankan: {e}")
     finally:
         # clear cached results first, so the dashboard never reloads stale data after seeing "finished"
         for callback in on_finish:

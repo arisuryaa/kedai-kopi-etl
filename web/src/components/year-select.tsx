@@ -11,7 +11,7 @@ export function YearSelect({
 }) {
   return (
     <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <SelectTrigger size="sm" className="w-28" aria-label="Year">
+      <SelectTrigger size="sm" className="w-28" aria-label="Tahun">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

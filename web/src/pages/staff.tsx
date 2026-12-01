@@ -14,18 +14,18 @@ export function StaffPage() {
   return (
     <>
       <PageHeader
-        title="Staff Productivity"
-        description="Cashiers and supervisors ranked by the number of transactions they handled."
+        title="Produktivitas Karyawan"
+        description="Kasir dan supervisor diurutkan berdasarkan jumlah transaksi yang mereka layani."
       />
       <QueryState query={query}>
         {(d) => (
           <Section
-            title={`Top ${limit} employees by transactions`}
-            description="With their average receipt value (vw_produktivitas_karyawan)."
+            title={`${limit} karyawan teratas berdasarkan jumlah transaksi`}
+            description="Beserta rata-rata nilai struknya (vw_produktivitas_karyawan)."
             sql={d.staff.sql.replace(":limit", String(limit))}
             action={
               <Select value={String(limit)} onValueChange={(v) => setLimit(Number(v))}>
-                <SelectTrigger size="sm" className="w-28" aria-label="Number of employees">
+                <SelectTrigger size="sm" className="w-28" aria-label="Jumlah karyawan">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -41,11 +41,11 @@ export function StaffPage() {
               <DataTable
                 rows={d.staff.rows}
                 columns={[
-                  { key: "nama_karyawan", label: "Employee" },
-                  { key: "jabatan", label: "Role" },
+                  { key: "nama_karyawan", label: "Karyawan" },
+                  { key: "jabatan", label: "Jabatan" },
                   { key: "nama_outlet", label: "Outlet" },
-                  { key: "jumlah_transaksi", label: "Transactions", align: "right", format: (v) => num(v) },
-                  { key: "rata_omset_per_transaksi", label: "Avg receipt", align: "right", format: rupiah },
+                  { key: "jumlah_transaksi", label: "Transaksi", align: "right", format: (v) => num(v) },
+                  { key: "rata_omset_per_transaksi", label: "Rata-rata struk", align: "right", format: rupiah },
                 ]}
               />
             }
@@ -56,8 +56,8 @@ export function StaffPage() {
                 who: `${r.nama_karyawan} · ${String(r.nama_outlet).replace("Kedai Kopi Nusantara ", "")}`,
               }))}
               x="who"
-              series={[{ key: "jumlah_transaksi", label: "Transactions" }]}
-              format={(v) => `${num(v)} transactions`}
+              series={[{ key: "jumlah_transaksi", label: "Transaksi" }]}
+              format={(v) => `${num(v)} transaksi`}
               axisFormat={numShort}
               labelWidth={220}
             />

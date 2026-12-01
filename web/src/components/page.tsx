@@ -56,10 +56,10 @@ export function ErrorState({ error }: { error: Error }) {
   return (
     <Alert variant="destructive">
       <CircleAlert />
-      <AlertTitle>Could not load this page</AlertTitle>
+      <AlertTitle>Halaman ini gagal dimuat</AlertTitle>
       <AlertDescription>
         <p>{error.message}</p>
-        <p>Check that MySQL is running and that the API was started with `python run_ui.py`.</p>
+        <p>Pastikan MySQL berjalan dan API sudah dijalankan dengan python run_ui.py.</p>
       </AlertDescription>
     </Alert>
   )

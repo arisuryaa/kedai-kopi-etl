@@ -14,11 +14,14 @@ export function PromotionsPage() {
   const query = useApi<Promotions>("/analysis/promotions")
   return (
     <>
-      <PageHeader title="Promotions" description="How much each promotion cost, and whether promo receipts are bigger." />
+      <PageHeader
+        title="Promo"
+        description="Berapa biaya tiap promo, dan apakah struk ber-promo nilainya lebih besar."
+      />
       <QueryState query={query}>
         {(d) => {
-          const withPromo = d.promo_vs_none.rows.find((r) => r.jenis_transaksi === "With promo")
-          const without = d.promo_vs_none.rows.find((r) => r.jenis_transaksi === "Without promo")
+          const withPromo = d.promo_vs_none.rows.find((r) => r.jenis_transaksi === "Ber-Promo")
+          const without = d.promo_vs_none.rows.find((r) => r.jenis_transaksi === "Non-Promo")
           const diff =
             withPromo && without
               ? (100 * (Number(withPromo.rata_total_penjualan) - Number(without.rata_total_penjualan))) /
@@ -27,42 +30,59 @@ export function PromotionsPage() {
           return (
             <>
               <Section
-                title="Receipts with a promotion vs without"
-                description="Average receipt value and items per receipt (vw_promo_vs_nonpromo)."
+                title="Struk ber-promo vs tanpa promo"
+                description="Rata-rata nilai struk dan jumlah item per struk (vw_promo_vs_nonpromo)."
                 sql={d.promo_vs_none.sql}
-                mainLabel="Summary"
+                mainLabel="Ringkasan"
                 table={
                   <DataTable
                     rows={d.promo_vs_none.rows}
                     columns={[
-                      { key: "jenis_transaksi", label: "Receipt type" },
-                      { key: "jumlah_transaksi", label: "Receipts", align: "right", format: (v) => num(v) },
-                      { key: "rata_total_penjualan", label: "Avg receipt", align: "right", format: rupiah },
-                      { key: "rata_item_per_struk", label: "Avg items", align: "right", format: (v) => num(v, 2) },
+                      { key: "jenis_transaksi", label: "Jenis struk" },
+                      { key: "jumlah_transaksi", label: "Jumlah struk", align: "right", format: (v) => num(v) },
+                      { key: "rata_total_penjualan", label: "Rata-rata struk", align: "right", format: rupiah },
+                      { key: "rata_item_per_struk", label: "Rata-rata item", align: "right", format: (v) => num(v, 2) },
                     ]}
                   />
                 }
               >
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  <Stat label="With promo · avg receipt" value={rupiah(withPromo?.rata_total_penjualan)} hint={`${num(withPromo?.jumlah_transaksi)} receipts`} />
-                  <Stat label="Without promo · avg receipt" value={rupiah(without?.rata_total_penjualan)} hint={`${num(without?.jumlah_transaksi)} receipts`} />
-                  <Stat label="With promo · items per receipt" value={num(withPromo?.rata_item_per_struk, 2)} hint={`${signedPct(diff)} receipt value vs without promo`} />
-                  <Stat label="Without promo · items per receipt" value={num(without?.rata_item_per_struk, 2)} />
+                  <Stat
+                    label="Ber-promo · rata-rata struk"
+                    value={rupiah(withPromo?.rata_total_penjualan)}
+                    hint={`${num(withPromo?.jumlah_transaksi)} struk`}
+                  />
+                  <Stat
+                    label="Tanpa promo · rata-rata struk"
+                    value={rupiah(without?.rata_total_penjualan)}
+                    hint={`${num(without?.jumlah_transaksi)} struk`}
+                  />
+                  <Stat
+                    label="Ber-promo · item per struk"
+                    value={num(withPromo?.rata_item_per_struk, 2)}
+                    hint={`Nilai struk ${signedPct(diff)} dibanding tanpa promo`}
+                  />
+                  <Stat label="Tanpa promo · item per struk" value={num(without?.rata_item_per_struk, 2)} />
                 </div>
               </Section>
               <Section
-                title="Total discount per promotion"
-                description="Discount given and revenue of the receipt lines that used each promotion (vw_total_diskon_promo)."
+                title="Total diskon per promo"
+                description="Diskon yang diberikan dan omzet baris struk yang memakai tiap promo (vw_total_diskon_promo)."
                 sql={d.by_promo.sql}
                 table={
                   <DataTable
                     rows={d.by_promo.rows}
                     columns={[
-                      { key: "nama_promo", label: "Promotion" },
-                      { key: "baris_terpakai", label: "Lines", align: "right", format: (v) => num(v) },
-                      { key: "struk_terpakai", label: "Receipts", align: "right", format: (v) => num(v) },
-                      { key: "total_diskon", label: "Total discount", align: "right", format: rupiah },
-                      { key: "omset_transaksi_berpromo", label: "Revenue of those lines", align: "right", format: rupiah },
+                      { key: "nama_promo", label: "Promo" },
+                      { key: "baris_terpakai", label: "Baris", align: "right", format: (v) => num(v) },
+                      { key: "struk_terpakai", label: "Struk", align: "right", format: (v) => num(v) },
+                      { key: "total_diskon", label: "Total diskon", align: "right", format: rupiah },
+                      {
+                        key: "omset_transaksi_berpromo",
+                        label: "Omzet baris ber-promo",
+                        align: "right",
+                        format: rupiah,
+                      },
                     ]}
                   />
                 }
@@ -70,7 +90,7 @@ export function PromotionsPage() {
                 <RankingChart
                   data={[...d.by_promo.rows].sort((a, b) => Number(b.total_diskon) - Number(a.total_diskon))}
                   x="nama_promo"
-                  series={[{ key: "total_diskon", label: "Total discount" }]}
+                  series={[{ key: "total_diskon", label: "Total diskon" }]}
                   format={rupiah}
                   axisFormat={rupiahShort}
                   labelWidth={180}

@@ -18,12 +18,12 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { "Content-Type": "application/json", ...init?.headers },
     })
   } catch {
-    throw new Error("Cannot reach the dashboard API. Is it running on port 8000?")
+    throw new Error("API dasbor tidak dapat dihubungi. Apakah sudah berjalan di port 8000?")
   }
   const body = await res.json().catch(() => null)
   if (!res.ok) {
     const detail = body && typeof body === "object" && "detail" in body ? String(body.detail) : res.statusText
-    throw new Error(detail || `Request failed with status ${res.status}`)
+    throw new Error(detail || `Permintaan gagal dengan status ${res.status}`)
   }
   return body as T
 }
@@ -32,7 +32,7 @@ export function useApi<T>(path: string, options?: { refetchInterval?: number }) 
   return useQuery({
     queryKey: [path],
     queryFn: () => api<T>(path),
-    // keep showing the current result while another year / product is loading
+    // tetap tampilkan hasil sebelumnya selama tahun / produk lain sedang dimuat
     placeholderData: keepPreviousData,
     ...options,
   })

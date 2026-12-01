@@ -76,7 +76,7 @@ export function ColumnChart({ data, x, series, format, axisFormat, xFormat, heig
         <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={8} minTickGap={4} tickFormatter={xFormat} />
         <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={axisFormat ?? format} />
         <ChartTooltip cursor={{ fillOpacity: 0.4 }} content={tooltip(config, format, xFormat)} />
-        {series.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+        {series.length > 1 && <ChartLegend content={<ChartLegendContent />} itemSorter={null} />}
         {series.map((s) => (
           <Bar key={s.key} dataKey={s.key} fill={`var(--color-${s.key})`} radius={[4, 4, 0, 0]} maxBarSize={56} />
         ))}
@@ -126,7 +126,7 @@ export function TrendChart({ data, x, series, format, axisFormat, xFormat, heigh
         <XAxis dataKey={x} tickLine={false} axisLine={false} tickMargin={8} minTickGap={24} tickFormatter={xFormat} />
         <YAxis tickLine={false} axisLine={false} width={72} tickFormatter={axisFormat ?? format} />
         <ChartTooltip content={tooltip(config, format, xFormat)} />
-        {series.length > 1 && <ChartLegend content={<ChartLegendContent />} />}
+        {series.length > 1 && <ChartLegend content={<ChartLegendContent />} itemSorter={null} />}
         {series.map((s) => (
           <Line
             key={s.key}

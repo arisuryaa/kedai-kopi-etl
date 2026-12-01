@@ -7,7 +7,6 @@ from textwrap import dedent
 
 from sqlalchemy import text
 
-from api.translate import tr
 from config import get_dwh_engine, get_oltp_engine
 
 
@@ -21,21 +20,19 @@ def oltp():
     return get_oltp_engine()
 
 
-def _json(value, translate: bool):
+def _json(value):
     if isinstance(value, Decimal):
         return float(value)
     if isinstance(value, (date, datetime)):
         return value.isoformat()
-    if translate:
-        return tr(value)
     return value
 
 
-def rows(sql: str, params: dict | None = None, engine=None, translate: bool = True) -> list[dict]:
-    """Run a query and return JSON-ready rows (Decimal -> float, dates -> ISO text, labels -> English)."""
+def rows(sql: str, params: dict | None = None, engine=None) -> list[dict]:
+    """Run a query and return JSON-ready rows (Decimal -> float, dates -> ISO text)."""
     with (engine or dwh()).connect() as conn:
         result = conn.execute(text(sql), params or {})
-        return [{k: _json(v, translate) for k, v in r.items()} for r in result.mappings()]
+        return [{k: _json(v) for k, v in r.items()} for r in result.mappings()]
 
 
 def one(sql: str, params: dict | None = None, engine=None) -> dict:

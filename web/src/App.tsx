@@ -66,7 +66,7 @@ function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={() => setTheme(dark ? "light" : "dark")}
-      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={dark ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
     >
       {dark ? <Sun /> : <Moon />}
     </Button>

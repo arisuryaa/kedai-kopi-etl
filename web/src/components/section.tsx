@@ -17,7 +17,7 @@ export function Section({
   sql,
   table,
   children,
-  mainLabel = "Chart",
+  mainLabel = "Grafik",
   action,
   className,
 }: {
@@ -55,7 +55,7 @@ export function Section({
                   )}
                   {views.includes("table") && (
                     <TabsTrigger value="table">
-                      <TableIcon /> Table
+                      <TableIcon /> Tabel
                     </TabsTrigger>
                   )}
                   {views.includes("sql") && (

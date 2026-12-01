@@ -32,8 +32,8 @@ export function OverviewPage() {
   return (
     <>
       <PageHeader
-        title="Overview"
-        description="Kedai Kopi Nusantara sales, loaded from the operational database (OLTP) into the data warehouse by the ETL engine."
+        title="Ringkasan"
+        description="Data penjualan Kedai Kopi Nusantara yang dipindahkan dari database operasional (OLTP) ke data warehouse oleh ETL engine."
       />
       <QueryState query={query}>
         {(d) => {
@@ -42,33 +42,33 @@ export function OverviewPage() {
           return (
             <>
               <p className="-mt-2 text-sm text-muted-foreground">
-                Data from <b className="text-foreground">{date(t.first_day)}</b> to{" "}
-                <b className="text-foreground">{date(t.last_day)}</b> · {d.counts.outlets} outlets ·{" "}
-                {num(d.counts.members)} members · {d.counts.products} products · {d.counts.employees} employees
+                Data dari <b className="text-foreground">{date(t.first_day)}</b> sampai{" "}
+                <b className="text-foreground">{date(t.last_day)}</b> · {d.counts.outlets} outlet ·{" "}
+                {num(d.counts.members)} member · {d.counts.products} produk · {d.counts.employees} karyawan
               </p>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <Stat label="Revenue" value={rupiahShort(t.revenue)} hint={rupiah(t.revenue)} />
-                <Stat label="Profit" value={rupiahShort(t.profit)} hint={`${pct(margin)} margin after cost of goods`} />
-                <Stat label="Transactions" value={num(t.transactions)} hint={`${num(t.items)} items sold`} />
+                <Stat label="Omzet" value={rupiahShort(t.revenue)} hint={rupiah(t.revenue)} />
+                <Stat label="Laba" value={rupiahShort(t.profit)} hint={`Margin ${pct(margin)} setelah HPP`} />
+                <Stat label="Transaksi" value={num(t.transactions)} hint={`${num(t.items)} item terjual`} />
                 <Stat
-                  label="Average receipt"
+                  label="Rata-rata per struk"
                   value={rupiah(t.revenue / t.transactions)}
-                  hint={`${rupiahShort(t.discount)} given as discounts`}
+                  hint={`${rupiahShort(t.discount)} diberikan sebagai diskon`}
                 />
               </div>
 
               <Section
-                title="Monthly revenue and profit"
-                description="Every month in the warehouse (vw_omset_bulanan)."
+                title="Omzet dan laba per bulan"
+                description="Seluruh bulan di data warehouse (vw_omset_bulanan)."
                 sql={d.monthly.sql}
                 table={
                   <DataTable
                     maxHeight={360}
                     rows={d.monthly.rows}
                     columns={[
-                      { key: "tahun_bulan", label: "Month", format: (v) => yearMonth(v) },
-                      { key: "total_omset", label: "Revenue", align: "right", format: (v) => rupiah(v) },
-                      { key: "total_profit", label: "Profit", align: "right", format: (v) => rupiah(v) },
+                      { key: "tahun_bulan", label: "Bulan", format: (v) => yearMonth(v) },
+                      { key: "total_omset", label: "Omzet", align: "right", format: rupiah },
+                      { key: "total_profit", label: "Laba", align: "right", format: rupiah },
                       { key: "margin_persen", label: "Margin", align: "right", format: (v) => pct(v) },
                     ]}
                   />
@@ -79,8 +79,8 @@ export function OverviewPage() {
                   x="tahun_bulan"
                   xFormat={yearMonth}
                   series={[
-                    { key: "total_omset", label: "Revenue" },
-                    { key: "total_profit", label: "Profit" },
+                    { key: "total_omset", label: "Omzet" },
+                    { key: "total_profit", label: "Laba" },
                   ]}
                   format={rupiah}
                   axisFormat={rupiahShort}
@@ -91,16 +91,16 @@ export function OverviewPage() {
                 <PipelineSummary data={d} />
                 <Section
                   className="lg:col-span-2"
-                  title="Warehouse tables"
-                  description="Row count of every table (query 0)."
+                  title="Tabel data warehouse"
+                  description="Jumlah baris setiap tabel (query no. 0)."
                   sql={d.table_sizes.sql}
-                  mainLabel="Rows"
+                  mainLabel="Baris"
                 >
                   <DataTable
                     rows={d.table_sizes.rows}
                     columns={[
-                      { key: "tabel", label: "Table", className: "font-mono text-xs" },
-                      { key: "baris", label: "Rows", align: "right", format: (v) => num(v) },
+                      { key: "tabel", label: "Tabel", className: "font-mono text-xs" },
+                      { key: "baris", label: "Baris", align: "right", format: (v) => num(v) },
                     ]}
                   />
                 </Section>
@@ -119,41 +119,41 @@ function PipelineSummary({ data }: { data: Overview }) {
   const boxes = [
     {
       title: "OLTP",
-      subtitle: "kedai_oltp · 10 tables",
-      lines: [
-        `${num(data.source.transactions)} transactions`,
-        `${num(data.source.detail_rows)} receipt lines`,
-      ],
+      subtitle: "kedai_oltp · 10 tabel",
+      lines: [`${num(data.source.transactions)} transaksi`, `${num(data.source.detail_rows)} baris detail struk`],
     },
     {
       title: "ETL engine",
       subtitle: "extract → transform → load",
       lines: run.run_id
-        ? [`${num(run.rows_rejected)} lines rejected`, `${num(run.rows_corrected)} subtotals corrected`]
-        : ["No run yet"],
+        ? [`${num(run.rows_rejected)} baris ditolak`, `${num(run.rows_corrected)} subtotal dikoreksi`]
+        : ["Belum pernah dijalankan"],
     },
     {
       title: "Data warehouse",
       subtitle: "dwh_kedai_kopi · galaxy schema",
-      lines: [`${numShort(data.totals.transactions)} receipts (fact_transaksi)`, `${data.counts.products} products, 9 dimensions`],
+      lines: [
+        `${numShort(data.totals.transactions)} struk (fact_transaksi)`,
+        `${data.counts.products} produk, 9 dimensi`,
+      ],
     },
   ]
   return (
     <Card className="lg:col-span-3">
       <CardHeader>
-        <CardTitle>How the data got here</CardTitle>
+        <CardTitle>Alur data</CardTitle>
         <CardDescription>
           {run.run_id ? (
             <span className="inline-flex flex-wrap items-center gap-2">
-              Last ETL run #{run.run_id} ({run.mode_run.toLowerCase()})
+              ETL terakhir: run #{run.run_id} ({run.mode_run === "FULL" ? "penuh" : "inkremental"})
               <Badge variant={ok ? "secondary" : "destructive"}>
                 {ok ? <CircleCheck /> : <CircleX />}
-                {ok ? "Succeeded" : run.status === "RUNNING" ? "Running" : "Failed"}
+                {ok ? "Berhasil" : run.status === "RUNNING" ? "Berjalan" : "Gagal"}
               </Badge>
-              {dateTime(run.start_time)} · took {seconds(run.start_time, run.end_time)}
+              {dateTime(run.start_time)} · durasi {seconds(run.start_time, run.end_time)}
             </span>
           ) : (
-            "The ETL has not been run yet."
+            "ETL belum pernah dijalankan."
           )}
         </CardDescription>
       </CardHeader>
@@ -180,9 +180,9 @@ function PipelineSummary({ data }: { data: Overview }) {
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
           <a href="#/pipeline" className="font-medium text-primary underline-offset-4 hover:underline">
-            Open the ETL pipeline
+            Buka Pipeline ETL
           </a>{" "}
-          to add new activity and watch an incremental load.
+          untuk menambah aktivitas baru dan melihat incremental load berjalan.
         </p>
       </CardContent>
     </Card>

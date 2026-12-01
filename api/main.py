@@ -24,7 +24,6 @@ from pydantic import BaseModel, Field
 
 from api import jobs
 from api.db import dataset, dwh, one, oltp, rows, time_id_to_date
-from api.translate import tr
 
 log = logging.getLogger("api")
 
@@ -247,10 +246,9 @@ def staff(limit: Annotated[int, Query(ge=1, le=100)] = 10):
 def price_sensitivity(product: str | None = None):
     names = rows(
         """SELECT nama_produk, COUNT(*) AS versi FROM dim_produk
-           GROUP BY nama_produk ORDER BY versi DESC, nama_produk""",
-        translate=False,
+           GROUP BY nama_produk ORDER BY versi DESC, nama_produk"""
     )
-    options = [{"value": n["nama_produk"], "label": tr(n["nama_produk"]), "versions": n["versi"]} for n in names]
+    options = [{"value": n["nama_produk"], "label": n["nama_produk"], "versions": n["versi"]} for n in names]
     product = product or (options[0]["value"] if options else "")
     return {
         "products": options,
@@ -366,7 +364,9 @@ def _start(kind, label, args):
 @app.post("/api/jobs/simulate")
 def start_simulation(req: SimulateRequest):
     return _start(
-        "simulate", f"Simulate {req.days} days of new activity", ["scripts.simulate_changes", "--days", str(req.days)]
+        "simulate",
+        f"Simulasi aktivitas baru selama {req.days} hari",
+        ["scripts.simulate_changes", "--days", str(req.days)],
     )
 
 
@@ -374,7 +374,7 @@ def start_simulation(req: SimulateRequest):
 def start_etl(req: EtlRequest):
     as_of = (req.as_of or date.today()).isoformat()
     args = ["etl.main", "--as-of", as_of] + (["--full"] if req.mode == "full" else [])
-    label = f"{'Full' if req.mode == 'full' else 'Incremental'} ETL run (as of {as_of})"
+    label = f"ETL {'penuh' if req.mode == 'full' else 'inkremental'} (as of {as_of})"
     return _start("etl", label, args)
 
 
@@ -417,11 +417,7 @@ def quality():
 def _customer_cleaning() -> dict:
     """Compare raw OLTP customers with the cleaned rows in dim_customer."""
     raw = pd.DataFrame(
-        rows(
-            "SELECT customer_id, nama, jenis_kelamin, tgl_lahir, no_hp, email, kota FROM tb_customer",
-            engine=oltp(),
-            translate=False,
-        )
+        rows("SELECT customer_id, nama, jenis_kelamin, tgl_lahir, no_hp, email, kota FROM tb_customer", engine=oltp())
     )
     clean = pd.DataFrame(
         rows("""SELECT customer_id, nama_customer, jenis_kelamin AS jk_clean, kelompok_usia, no_hp AS hp_clean,
@@ -442,7 +438,7 @@ def _customer_cleaning() -> dict:
         "email": differs("email", "email_clean"),
         "city": differs("kota", "kota_clean"),
         "gender": m["jenis_kelamin"].isna(),
-        "birth_date": m["kelompok_usia"] == "Unknown",
+        "birth_date": m["kelompok_usia"] == "Tidak Diketahui",
     }
     m["fixes"] = [[k for k, s in fixes.items() if s.iloc[i]] for i in range(len(m))]
     picked = set()

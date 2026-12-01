@@ -17,7 +17,7 @@ import { useApi } from "@/lib/api"
 import { ROUTES, type RouteInfo } from "@/lib/routes"
 import { cn } from "@/lib/utils"
 
-const GROUPS: RouteInfo["group"][] = ["Dashboard", "Analysis", "ETL"]
+const GROUPS: RouteInfo["group"][] = ["Dasbor", "Analisis", "ETL"]
 
 export function AppSidebar({ active }: { active: string }) {
   return (
@@ -78,7 +78,7 @@ function ConnectionStatus() {
     <SidebarMenu>
       {items.map((it) => {
         const ok = it.state === "ok"
-        const label = health.isPending ? "checking…" : ok ? "connected" : "not reachable"
+        const label = health.isPending ? "memeriksa…" : ok ? "terhubung" : "tidak terhubung"
         return (
           <SidebarMenuItem key={it.name}>
             <SidebarMenuButton size="sm" tooltip={`${it.name}: ${label}`} className="cursor-default">
