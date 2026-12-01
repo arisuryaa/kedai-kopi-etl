@@ -25,7 +25,7 @@ export function PriceSensitivityPage() {
     <>
       <PageHeader
         title="Sensitivitas Harga"
-        description="dim_produk menyimpan semua harga lama (SCD Type 2), sehingga setiap penjualan terhubung ke harga yang berlaku pada hari itu."
+        description="dim_produk menyimpan semua harga lama (SCD Tipe 2), sehingga setiap penjualan terhubung ke harga yang berlaku pada hari itu."
       />
       <QueryState query={query}>
         {(d) => {
@@ -34,7 +34,7 @@ export function PriceSensitivityPage() {
             <>
               <Section
                 title={`Riwayat harga: ${selected?.label ?? d.product}`}
-                description="Semua versi produk di dim_produk. Saat harga berubah, baris baru ditambahkan; baris lama ditutup, tidak pernah ditimpa (query no. 11)."
+                description="Semua versi produk di dim_produk. Saat harga berubah, baris baru ditambahkan; baris lama ditutup, tidak pernah ditimpa (kueri no. 11)."
                 sql={d.versions.sql.replace(":product", `'${d.product}'`)}
                 mainLabel="Versi"
                 action={
@@ -56,7 +56,7 @@ export function PriceSensitivityPage() {
                   rows={d.versions.rows}
                   rowClassName={(r) => (Number(r.is_current) ? "bg-primary/5" : undefined)}
                   columns={[
-                    { key: "produk_sk", label: "Surrogate key", className: "font-mono text-xs" },
+                    { key: "produk_sk", label: "Kunci surrogate", className: "font-mono text-xs" },
                     { key: "ukuran", label: "Ukuran" },
                     { key: "harga_jual", label: "Harga jual", align: "right", format: rupiah },
                     { key: "hpp", label: "HPP", align: "right", format: rupiah },
@@ -103,7 +103,7 @@ export function PriceSensitivityPage() {
                       },
                       {
                         key: "perubahan_qty_mentah_persen",
-                        label: "Qty mentah / bulan",
+                        label: "Jumlah mentah / bulan",
                         align: "right",
                         format: (v) => signedPct(v),
                       },

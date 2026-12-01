@@ -26,7 +26,7 @@ export const ROUTES: RouteInfo[] = [
   {
     path: "overview",
     title: "Ringkasan",
-    description: "Angka utama dari data warehouse dan kondisi pipeline ETL.",
+    description: "Angka utama dari gudang data dan kondisi proses ETL.",
     icon: LayoutDashboard,
     group: "Dasbor",
   },
@@ -46,8 +46,8 @@ export const ROUTES: RouteInfo[] = [
   },
   {
     path: "outlets",
-    title: "Outlet & Region",
-    description: "Roll-up per region dan drill-down per outlet (vw_performa_outlet).",
+    title: "Outlet & Wilayah",
+    description: "Roll-up per wilayah dan drill-down per outlet (vw_performa_outlet).",
     icon: Store,
     group: "Analisis",
   },
@@ -82,13 +82,13 @@ export const ROUTES: RouteInfo[] = [
   {
     path: "price-sensitivity",
     title: "Sensitivitas Harga",
-    description: "Reaksi permintaan terhadap perubahan harga, memakai histori produk SCD Type 2.",
+    description: "Reaksi permintaan terhadap perubahan harga, memakai histori produk SCD Tipe 2.",
     icon: Scale,
     group: "Analisis",
   },
   {
     path: "pipeline",
-    title: "Pipeline ETL",
+    title: "Proses ETL",
     description: "Simulasikan aktivitas bisnis baru, jalankan ETL, dan lihat apa yang dimuat.",
     icon: Workflow,
     group: "ETL",
@@ -96,7 +96,7 @@ export const ROUTES: RouteInfo[] = [
   {
     path: "quality",
     title: "Kualitas Data",
-    description: "Apa saja yang dibersihkan, dikoreksi, dan ditolak oleh tahap Transform.",
+    description: "Apa saja yang dibersihkan, dikoreksi, dan ditolak oleh tahap transformasi.",
     icon: ShieldCheck,
     group: "ETL",
   },

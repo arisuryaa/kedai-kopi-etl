@@ -2,7 +2,7 @@ import { ColumnChart } from "@/components/charts"
 import { DataTable } from "@/components/data-table"
 import { PageHeader, QueryState, Stat } from "@/components/page"
 import { Section } from "@/components/section"
-import { type Dataset, type Row, useApi } from "@/lib/api"
+import { type Dataset, type Row, useApi, type Value } from "@/lib/api"
 import { num, rupiah, rupiahShort, signedPct } from "@/lib/format"
 
 interface TimePatterns {
@@ -10,6 +10,9 @@ interface TimePatterns {
   hourly: Dataset
   holiday: Dataset
 }
+
+const dayType = (v: Value) =>
+  String(v).replace("Weekday", "Hari kerja").replace("Weekend", "Akhir pekan")
 
 function uplift(a: Row | undefined, b: Row | undefined, key: string) {
   if (!a || !b) return null
@@ -41,7 +44,7 @@ export function TimePatternsPage() {
                   <DataTable
                     rows={d.weekday_weekend.rows}
                     columns={[
-                      { key: "tipe_hari", label: "Jenis hari" },
+                      { key: "tipe_hari", label: "Jenis hari", format: (v) => dayType(v) },
                       { key: "jumlah_hari", label: "Jumlah hari", align: "right", format: (v) => num(v) },
                       { key: "rata_omset_per_hari", label: "Rata-rata omzet / hari", align: "right", format: rupiah },
                       {
@@ -76,7 +79,7 @@ export function TimePatternsPage() {
 
               <Section
                 title="Jam sibuk"
-                description="Jumlah struk per jam, semua tahun (query no. 3). Arahkan kursor ke batang untuk melihat rata-rata nilai struk."
+                description="Jumlah struk per jam, semua tahun (kueri no. 3). Arahkan kursor ke batang untuk melihat rata-rata nilai struk."
                 sql={d.hourly.sql}
                 table={
                   <DataTable
@@ -102,7 +105,7 @@ export function TimePatternsPage() {
 
               <Section
                 title="Hari libur nasional vs hari biasa"
-                description="Rata-rata omzet per hari; daftar hari libur diambil dari kalender Indonesia di dim_waktu (query no. 4)."
+                description="Rata-rata omzet per hari; daftar hari libur diambil dari kalender Indonesia di dim_waktu (kueri no. 4)."
                 sql={d.holiday.sql}
                 mainLabel="Ringkasan"
                 table={

@@ -33,7 +33,7 @@ export function OverviewPage() {
     <>
       <PageHeader
         title="Ringkasan"
-        description="Data penjualan Kedai Kopi Nusantara yang dipindahkan dari database operasional (OLTP) ke data warehouse oleh ETL engine."
+        description="Data penjualan Kedai Kopi Nusantara yang dipindahkan dari database operasional (OLTP) ke gudang data oleh mesin ETL."
       />
       <QueryState query={query}>
         {(d) => {
@@ -59,7 +59,7 @@ export function OverviewPage() {
 
               <Section
                 title="Omzet dan laba per bulan"
-                description="Seluruh bulan di data warehouse (vw_omset_bulanan)."
+                description="Seluruh bulan di gudang data (vw_omset_bulanan)."
                 sql={d.monthly.sql}
                 table={
                   <DataTable
@@ -91,8 +91,8 @@ export function OverviewPage() {
                 <PipelineSummary data={d} />
                 <Section
                   className="lg:col-span-2"
-                  title="Tabel data warehouse"
-                  description="Jumlah baris setiap tabel (query no. 0)."
+                  title="Tabel gudang data"
+                  description="Jumlah baris setiap tabel (kueri no. 0)."
                   sql={d.table_sizes.sql}
                   mainLabel="Baris"
                 >
@@ -123,15 +123,15 @@ function PipelineSummary({ data }: { data: Overview }) {
       lines: [`${num(data.source.transactions)} transaksi`, `${num(data.source.detail_rows)} baris detail struk`],
     },
     {
-      title: "ETL engine",
-      subtitle: "extract → transform → load",
+      title: "Mesin ETL",
+      subtitle: "ekstrak → transformasi → muat",
       lines: run.run_id
         ? [`${num(run.rows_rejected)} baris ditolak`, `${num(run.rows_corrected)} subtotal dikoreksi`]
         : ["Belum pernah dijalankan"],
     },
     {
-      title: "Data warehouse",
-      subtitle: "dwh_kedai_kopi · galaxy schema",
+      title: "Gudang data",
+      subtitle: "dwh_kedai_kopi · skema galaksi",
       lines: [
         `${numShort(data.totals.transactions)} struk (fact_transaksi)`,
         `${data.counts.products} produk, 9 dimensi`,
@@ -145,7 +145,7 @@ function PipelineSummary({ data }: { data: Overview }) {
         <CardDescription>
           {run.run_id ? (
             <span className="inline-flex flex-wrap items-center gap-2">
-              ETL terakhir: run #{run.run_id} ({run.mode_run === "FULL" ? "penuh" : "inkremental"})
+              ETL terakhir: proses #{run.run_id} ({run.mode_run === "FULL" ? "penuh" : "inkremental"})
               <Badge variant={ok ? "secondary" : "destructive"}>
                 {ok ? <CircleCheck /> : <CircleX />}
                 {ok ? "Berhasil" : run.status === "RUNNING" ? "Berjalan" : "Gagal"}
@@ -180,9 +180,9 @@ function PipelineSummary({ data }: { data: Overview }) {
         </div>
         <p className="mt-4 text-sm text-muted-foreground">
           <a href="#/pipeline" className="font-medium text-primary underline-offset-4 hover:underline">
-            Buka Pipeline ETL
+            Buka halaman Proses ETL
           </a>{" "}
-          untuk menambah aktivitas baru dan melihat incremental load berjalan.
+          untuk menambah aktivitas baru dan melihat pemuatan inkremental berjalan.
         </p>
       </CardContent>
     </Card>

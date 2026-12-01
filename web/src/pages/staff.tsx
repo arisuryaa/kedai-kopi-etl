@@ -31,7 +31,7 @@ export function StaffPage() {
                 <SelectContent>
                   {[10, 20, 50].map((n) => (
                     <SelectItem key={n} value={String(n)}>
-                      Top {n}
+                      {n} teratas
                     </SelectItem>
                   ))}
                 </SelectContent>

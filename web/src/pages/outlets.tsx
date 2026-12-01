@@ -15,8 +15,8 @@ export function OutletsPage() {
   return (
     <>
       <PageHeader
-        title="Outlet & Region"
-        description="Roll-up ke region (Bali, Jawa), lalu drill-down ke lima outlet."
+        title="Outlet & Wilayah"
+        description="Roll-up ke wilayah (Bali, Jawa), lalu drill-down ke lima outlet."
       />
       <QueryState query={query}>
         {(d) => {
@@ -24,15 +24,15 @@ export function OutletsPage() {
           return (
             <>
               <Section
-                title="Per region (roll-up)"
-                description="Omzet dan laba per region (query no. 2)."
+                title="Per wilayah (roll-up)"
+                description="Omzet dan laba per wilayah (kueri no. 2)."
                 sql={d.regions.sql}
                 mainLabel="Ringkasan"
                 table={
                   <DataTable
                     rows={d.regions.rows}
                     columns={[
-                      { key: "region", label: "Region" },
+                      { key: "region", label: "Wilayah" },
                       { key: "omset", label: "Omzet", align: "right", format: rupiah },
                       { key: "profit", label: "Laba", align: "right", format: rupiah },
                     ]}
@@ -58,7 +58,7 @@ export function OutletsPage() {
                   <DataTable
                     rows={d.outlets.rows}
                     columns={[
-                      { key: "region", label: "Region" },
+                      { key: "region", label: "Wilayah" },
                       { key: "nama_outlet", label: "Outlet" },
                       { key: "jumlah_transaksi", label: "Transaksi", align: "right", format: (v) => num(v) },
                       { key: "total_omset", label: "Omzet", align: "right", format: rupiah },

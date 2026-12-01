@@ -89,7 +89,7 @@ export function QualityPage() {
     <>
       <PageHeader
         title="Kualitas Data"
-        description="Data dummy sengaja dibuat kotor. Halaman ini menunjukkan apa saja yang dibersihkan, dikoreksi, dan ditolak oleh tahap Transform."
+        description="Data contoh sengaja dibuat kotor. Halaman ini menunjukkan apa saja yang dibersihkan, dikoreksi, dan ditolak oleh tahap transformasi."
       />
       <QueryState query={query}>
         {(d) => {
@@ -118,7 +118,7 @@ export function QualityPage() {
                 <CardHeader>
                   <CardTitle>Pembersihan data pelanggan: sebelum dan sesudah</CardTitle>
                   <CardDescription>
-                    Nilai mentah dari OLTP berdampingan dengan nilai bersih di data warehouse. Pilih jenis perbaikan:
+                    Nilai mentah dari OLTP berdampingan dengan nilai bersih di gudang data. Pilih jenis perbaikan:
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
@@ -159,7 +159,7 @@ export function QualityPage() {
                 description={
                   <span className="inline-flex flex-wrap items-center gap-2">
                     Baris yang gagal validasi tidak dimuat ke tabel fakta. Baris tersebut disimpan di etl_reject beserta
-                    data mentahnya dalam format JSON (sejak run #{d.since_run}).
+                    data mentahnya dalam format JSON (sejak proses #{d.since_run}).
                     {d.rejects_by_reason.rows.map((r) => (
                       <Badge key={String(r.alasan)} variant="destructive">
                         {String(r.alasan)}: {num(r.jumlah)}
@@ -177,11 +177,11 @@ export function QualityPage() {
                     { key: "kunci_sumber", label: "ID detail", className: "font-mono text-xs" },
                     { key: "no_struk", label: "No. struk", className: "font-mono text-xs" },
                     { key: "produk_id", label: "ID produk", align: "right" },
-                    { key: "qty", label: "Qty", align: "right", className: "font-semibold" },
+                    { key: "qty", label: "Jumlah", align: "right", className: "font-semibold" },
                     { key: "harga_satuan", label: "Harga satuan", align: "right", format: rupiah },
                     { key: "diskon", label: "Diskon", align: "right", format: rupiah },
                     { key: "alasan", label: "Alasan" },
-                    { key: "run_id", label: "Run", align: "right" },
+                    { key: "run_id", label: "Proses", align: "right" },
                   ]}
                 />
               </Section>
@@ -189,7 +189,7 @@ export function QualityPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Semua aturan transformasi</CardTitle>
-                  <CardDescription>Diterapkan oleh etl/transform.py pada setiap run.</CardDescription>
+                  <CardDescription>Diterapkan oleh etl/transform.py pada setiap proses ETL.</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <dl className="grid gap-x-8 gap-y-3 text-sm md:grid-cols-2">
@@ -221,7 +221,7 @@ const RULES: [string, string][] = [
   ],
   ["Validasi", "qty ≤ 0 atau harga tidak valid → ditolak ke etl_reject, data mentah disimpan sebagai JSON."],
   ["Koreksi", "Jika subtotal OLTP tidak sama dengan hasil hitung ulang, nilai hasil hitung ulang yang dipakai dan dicatat."],
-  ["Lookup SCD2", "Setiap penjualan dipasangkan ke versi produk dengan valid_from terbesar yang ≤ tanggal transaksi."],
-  ["Incremental", "Hanya transaksi dengan ID di atas watermark yang dibaca; detail_id UNIQUE sehingga tidak ada duplikat."],
-  ["Atomik", "Seluruh LOAD berjalan dalam satu transaksi database; jika error, semua di-rollback dan run dicatat FAILED."],
+  ["Pencarian versi SCD2", "Setiap penjualan dipasangkan ke versi produk dengan valid_from terbesar yang ≤ tanggal transaksi."],
+  ["Inkremental", "Hanya transaksi dengan ID di atas penanda (watermark) yang dibaca; detail_id UNIQUE sehingga tidak ada duplikat."],
+  ["Atomik", "Seluruh tahap muat berjalan dalam satu transaksi database; jika error, semua dibatalkan (rollback) dan proses dicatat FAILED."],
 ]

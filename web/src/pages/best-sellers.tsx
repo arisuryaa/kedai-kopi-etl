@@ -50,7 +50,7 @@ export function BestSellersPage() {
             </Section>
             <Section
               title="Kategori yang dibeli bersamaan"
-              description="Struk yang berisi lebih dari satu kategori, memakai nomor struk sebagai degenerate dimension (query no. 8)."
+              description="Struk yang berisi lebih dari satu kategori, memakai nomor struk sebagai degenerate dimension (kueri no. 8)."
               sql={d.combos.sql}
               table={
                 <DataTable

@@ -374,7 +374,7 @@ def start_simulation(req: SimulateRequest):
 def start_etl(req: EtlRequest):
     as_of = (req.as_of or date.today()).isoformat()
     args = ["etl.main", "--as-of", as_of] + (["--full"] if req.mode == "full" else [])
-    label = f"ETL {'penuh' if req.mode == 'full' else 'inkremental'} (as of {as_of})"
+    label = f"ETL {'penuh' if req.mode == 'full' else 'inkremental'} (tanggal efektif {as_of})"
     return _start("etl", label, args)
 
 

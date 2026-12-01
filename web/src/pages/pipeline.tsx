@@ -51,7 +51,7 @@ export function PipelinePage() {
   return (
     <>
       <PageHeader
-        title="Pipeline ETL"
+        title="Proses ETL"
         description="Tambahkan aktivitas bisnis baru ke database operasional, lalu jalankan ETL dan lihat apa saja yang dimuat."
       />
       {status.isError && <ErrorState error={status.error} />}
@@ -74,9 +74,9 @@ function StatusCards({ s }: { s: Status }) {
         hint={`ID transaksi terakhir ${num(s.source_max_id)}`}
       />
       <Stat
-        label="Data warehouse"
+        label="Gudang data"
         value={`Sampai ${date(s.warehouse_last_date)}`}
-        hint={`Watermark: transaksi sampai ID ${num(s.watermark)} sudah dimuat`}
+        hint={`Penanda (watermark): transaksi sampai ID ${num(s.watermark)} sudah dimuat`}
       />
       <Stat
         className={cn(pending > 0 && "border-primary/40 bg-primary/5")}
@@ -84,8 +84,8 @@ function StatusCards({ s }: { s: Status }) {
         value={`${num(pending)} transaksi`}
         hint={
           pending > 0
-            ? `${date(s.pending.first_date)} sampai ${date(s.pending.last_date)}. Incremental load hanya akan memuat transaksi ini.`
-            : "Data warehouse sudah terbaru."
+            ? `${date(s.pending.first_date)} sampai ${date(s.pending.last_date)}. Pemuatan inkremental hanya akan memuat transaksi ini.`
+            : "Gudang data sudah terbaru."
         }
       />
     </div>
@@ -118,15 +118,15 @@ function Controls({
           </CardTitle>
           <CardDescription>
             Menjalankan <code className="font-mono text-xs">scripts/simulate_changes.py</code>. Hanya menulis ke OLTP;
-            data warehouse belum berubah sampai ETL dijalankan.
+            gudang data belum berubah sampai ETL dijalankan.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            <li>Menaikkan harga 2 produk → versi produk baru (SCD Type 2)</li>
-            <li>Menaikkan level 30 member → versi pelanggan baru (SCD Type 2)</li>
+            <li>Menaikkan harga 2 produk → versi produk baru (SCD Tipe 2)</li>
+            <li>Menaikkan level 30 member → versi pelanggan baru (SCD Tipe 2)</li>
             <li>Menambah 1 produk baru dan 20 pelanggan baru</li>
-            <li>Mempromosikan 1 karyawan dan mengubah alamat 1 outlet → ditimpa (SCD Type 1)</li>
+            <li>Mempromosikan 1 karyawan dan mengubah alamat 1 outlet → ditimpa (SCD Tipe 1)</li>
             <li>Mencatat transaksi untuk hari-hari berikutnya</li>
           </ul>
           <div className="flex flex-wrap items-end gap-3">
@@ -162,21 +162,21 @@ function Controls({
             <StepNumber n={2} /> Jalankan ETL
           </CardTitle>
           <CardDescription>
-            Menjalankan <code className="font-mono text-xs">python -m etl.main</code>: extract dari OLTP, transform
-            dengan pandas, load ke data warehouse dalam satu transaksi database.
+            Menjalankan <code className="font-mono text-xs">python -m etl.main</code>: ekstrak dari OLTP, transformasi
+            dengan pandas, lalu muat ke gudang data dalam satu transaksi database.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             <li>
-              <b className="text-foreground">Inkremental</b>: hanya transaksi setelah watermark (ID {num(s.watermark)})
+              <b className="text-foreground">Inkremental</b>: hanya transaksi setelah penanda (ID {num(s.watermark)})
             </li>
             <li>
-              <b className="text-foreground">Muat ulang penuh</b>: mengosongkan data warehouse lalu memuat semuanya lagi
+              <b className="text-foreground">Muat ulang penuh</b>: mengosongkan gudang data lalu memuat semuanya lagi
               (sekitar 1–2 menit)
             </li>
             <li>
-              <b className="text-foreground">Tanggal efektif</b>: tanggal mulai berlakunya versi SCD Type 2 yang baru.
+              <b className="text-foreground">Tanggal efektif</b>: tanggal mulai berlakunya versi SCD Tipe 2 yang baru.
               Defaultnya hari pertama data yang menunggu dimuat.
             </li>
           </ul>
@@ -213,9 +213,9 @@ function Controls({
       <AlertDialog open={confirmFull} onOpenChange={setConfirmFull}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Muat ulang seluruh data warehouse?</AlertDialogTitle>
+            <AlertDialogTitle>Muat ulang seluruh gudang data?</AlertDialogTitle>
             <AlertDialogDescription>
-              Semua fakta dan dimensi akan dihapus lalu dimuat ulang dari OLTP. Histori level pelanggan dari run
+              Semua fakta dan dimensi akan dihapus lalu dimuat ulang dari OLTP. Histori level pelanggan dari proses
               sebelumnya akan hilang, karena OLTP hanya menyimpan level terkini setiap pelanggan. Proses ini memakan
               waktu sekitar 1–2 menit.
             </AlertDialogDescription>
@@ -239,9 +239,9 @@ function StepNumber({ n }: { n: number }) {
 }
 
 const STEPS = [
-  { key: "extract", label: "Extract" },
-  { key: "transform", label: "Transform" },
-  { key: "load", label: "Load" },
+  { key: "extract", label: "Ekstrak" },
+  { key: "transform", label: "Transformasi" },
+  { key: "load", label: "Muat" },
   { key: "done", label: "Selesai" },
 ] as const
 
@@ -329,7 +329,7 @@ function LatestRun() {
             <Card>
               <CardHeader>
                 <CardTitle>
-                  Hasil run terakhir yang berhasil · run #{run.run_id} ({modeLabel(run.mode_run)})
+                  Hasil proses ETL terakhir yang berhasil · proses #{run.run_id} ({modeLabel(run.mode_run)})
                 </CardTitle>
                 <CardDescription>
                   {dateTime(run.start_time)} · durasi {seconds(run.start_time, run.end_time)} · tanggal efektif{" "}
@@ -345,19 +345,19 @@ function LatestRun() {
                 <RunStat label="Subtotal dikoreksi" value={run.rows_corrected} />
                 <RunStat label="Baris masuk fact_penjualan" value={run.rows_fact_penjualan} />
                 <RunStat label="Baris masuk fact_transaksi" value={run.rows_fact_transaksi} />
-                <RunStat label="Versi produk baru" value={run.scd2_produk_baru} hint="dim_produk, SCD Type 2" />
+                <RunStat label="Versi produk baru" value={run.scd2_produk_baru} hint="dim_produk, SCD Tipe 2" />
                 <RunStat
                   label="Baris pelanggan baru"
                   value={run.scd2_customer_baru}
                   hint="pelanggan baru + perubahan level"
                 />
-                <RunStat label="Watermark setelah run" value={run.watermark_akhir} hint="ID transaksi terakhir yang dimuat" />
+                <RunStat label="Penanda setelah proses" value={run.watermark_akhir} hint="ID transaksi terakhir yang dimuat" />
               </CardContent>
             </Card>
 
             <div className="grid gap-4 xl:grid-cols-2">
               <Section
-                title="Riwayat harga produk (SCD Type 2)"
+                title="Riwayat harga produk (SCD Tipe 2)"
                 description="Produk yang punya lebih dari satu versi di dim_produk. Penjualan lama tetap menunjuk ke surrogate key lama."
                 sql={d.products.sql}
                 mainLabel="Versi"
@@ -380,8 +380,8 @@ function LatestRun() {
                 />
               </Section>
               <Section
-                title="Riwayat level pelanggan (SCD Type 2)"
-                description={`${num(d.customers_with_history)} pelanggan punya lebih dari satu versi. 5 perubahan terbaru (query no. 12):`}
+                title="Riwayat level pelanggan (SCD Tipe 2)"
+                description={`${num(d.customers_with_history)} pelanggan punya lebih dari satu versi. 5 perubahan terbaru (kueri no. 12):`}
                 sql={d.customers.sql}
                 mainLabel="Versi"
               >
@@ -427,15 +427,15 @@ function History() {
     <QueryState query={query}>
       {(d) => (
         <Section
-          title="Riwayat run"
-          description="Setiap run ETL dicatat di etl_log (query no. 13)."
+          title="Riwayat proses ETL"
+          description="Setiap proses ETL dicatat di etl_log (kueri no. 13)."
           sql={d.runs.sql}
           mainLabel="Riwayat"
         >
           <DataTable
             rows={d.runs.rows}
             columns={[
-              { key: "run_id", label: "Run" },
+              { key: "run_id", label: "Proses" },
               { key: "mode_run", label: "Mode", format: (v) => modeLabel(String(v)) },
               {
                 key: "status",
@@ -456,7 +456,7 @@ function History() {
               { key: "rows_fact_penjualan", label: "Baris fakta", align: "right", format: (v) => num(v) },
               { key: "scd2_produk_baru", label: "Versi produk", align: "right", format: (v) => num(v) },
               { key: "scd2_customer_baru", label: "Baris pelanggan", align: "right", format: (v) => num(v) },
-              { key: "watermark_akhir", label: "Watermark", align: "right", format: (v) => num(v) },
+              { key: "watermark_akhir", label: "Penanda", align: "right", format: (v) => num(v) },
             ]}
           />
         </Section>

@@ -17,6 +17,9 @@ interface Categories {
 const CATEGORY_ORDER = ["Kopi", "Non-Kopi", "Makanan Ringan"]
 const key = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "_")
 
+/** "Walk-in" di database = pelanggan yang bukan member. */
+const customerType = (v: string) => (v === "Walk-in" ? "Non-member" : v)
+
 /** Ubah baris panjang (satu per tahun+kategori) menjadi satu baris per tahun dengan kolom per kategori. */
 function pivot(rows: Row[], index: string, column: string, value: string): Row[] {
   const out = new Map<string, Row>()
@@ -78,7 +81,7 @@ export function CategoriesPage() {
               </Section>
               <Section
                 title={`Slice and dice: kategori × tipe pelanggan, ${d.year}`}
-                description="Item yang dibeli member vs pelanggan walk-in (vw_kategori_segmen)."
+                description="Item yang dibeli member vs non-member (vw_kategori_segmen)."
                 sql={d.segments.sql.replace(":year", String(d.year))}
                 action={<YearSelect years={years} value={d.year} onChange={setYear} />}
                 table={
@@ -86,7 +89,7 @@ export function CategoriesPage() {
                     rows={d.segments.rows}
                     columns={[
                       { key: "kategori", label: "Kategori" },
-                      { key: "tipe_pelanggan", label: "Tipe pelanggan" },
+                      { key: "tipe_pelanggan", label: "Tipe pelanggan", format: (v) => customerType(String(v)) },
                       { key: "qty", label: "Item terjual", align: "right", format: (v) => num(v) },
                       { key: "omset", label: "Omzet", align: "right", format: rupiah },
                     ]}
@@ -96,7 +99,7 @@ export function CategoriesPage() {
                 <ColumnChart
                   data={pivot(d.segments.rows, "kategori", "tipe_pelanggan", "qty")}
                   x="kategori"
-                  series={memberTypes.map((m) => ({ key: key(m), label: m }))}
+                  series={memberTypes.map((m) => ({ key: key(m), label: customerType(m) }))}
                   format={(v) => `${num(v)} item`}
                   axisFormat={numShort}
                 />

@@ -32,7 +32,7 @@ export function AppSidebar({ active }: { active: string }) {
                 </div>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">Kedai Kopi Nusantara</span>
-                  <span className="truncate text-xs text-muted-foreground">Data Warehouse</span>
+                  <span className="truncate text-xs text-muted-foreground">Gudang Data</span>
                 </div>
               </a>
             </SidebarMenuButton>
