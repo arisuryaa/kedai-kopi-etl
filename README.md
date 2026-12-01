@@ -21,11 +21,14 @@ kedai_kopi_etl/
 │   ├── setup_db.py            # membuat kedua database dari file SQL
 │   ├── generate_dummy_data.py # mengisi OLTP dengan data dummy (sengaja ada data kotor)
 │   └── simulate_changes.py    # simulasi perubahan harga/level member/transaksi baru
-└── etl/
-    ├── extract.py             # E : baca OLTP (master penuh, transaksi inkremental)
-    ├── transform.py           # T : bersihkan, standarkan, hitung pre-kalkulasi, lookup SK
-    ├── load.py                # L : upsert SCD1, SCD2, bulk insert fakta, agregat, log
-    └── main.py                # orkestrasi: python -m etl.main
+├── etl/
+│   ├── extract.py             # E : baca OLTP (master penuh, transaksi inkremental)
+│   ├── transform.py           # T : bersihkan, standarkan, hitung pre-kalkulasi, lookup SK
+│   ├── load.py                # L : upsert SCD1, SCD2, bulk insert fakta, agregat, log
+│   └── main.py                # orkestrasi: python -m etl.main
+├── api/                       # dashboard backend (FastAPI): runs the views/queries and the ETL jobs
+├── web/                       # dashboard frontend (React + shadcn/ui)
+└── run_ui.py                  # starts the dashboard (API + frontend) with one command
 ```
 
 ## 2. Prasyarat & Instalasi
@@ -65,6 +68,24 @@ ke harga lama.
 
 Opsi ETL: `--full` (kosongkan DWH lalu muat ulang), `--as-of YYYY-MM-DD` (tanggal efektif perubahan SCD2,
 default hari ini).
+
+### Dashboard (web UI)
+
+A browser dashboard (in English) for presenting the project without opening MySQL. It shows every analysis
+from `sql/02_dwh_schema.sql` / `sql/03_analysis_queries.sql` as charts and tables (each with its SQL), runs
+`simulate_changes` and the ETL with live console output, and shows the SCD Type 2 history and data-quality
+results.
+
+Extra requirement: **Node.js 20+** (for the frontend). Then, from the project root:
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt   # once (adds FastAPI + uvicorn)
+.venv\Scripts\python run_ui.py                            # starts everything, opens http://localhost:5173
+```
+
+The first start runs `npm install` in `web/`. The databases must already exist and be loaded (steps 1–3
+above). Press `Ctrl+C` to stop. The API pre-computes all pages at start-up (about a minute) and again after
+each ETL run, so pages open instantly during a demo.
 
 ## 4. Desain Database
 

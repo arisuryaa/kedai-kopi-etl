@@ -1,0 +1,69 @@
+import { useState } from "react"
+
+import { RankingChart } from "@/components/charts"
+import { DataTable } from "@/components/data-table"
+import { PageHeader, QueryState } from "@/components/page"
+import { Section } from "@/components/section"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { type Dataset, useApi } from "@/lib/api"
+import { num, numShort, rupiah } from "@/lib/format"
+
+export function StaffPage() {
+  const [limit, setLimit] = useState(10)
+  const query = useApi<{ staff: Dataset }>(`/analysis/staff?limit=${limit}`)
+  return (
+    <>
+      <PageHeader
+        title="Staff Productivity"
+        description="Cashiers and supervisors ranked by the number of transactions they handled."
+      />
+      <QueryState query={query}>
+        {(d) => (
+          <Section
+            title={`Top ${limit} employees by transactions`}
+            description="With their average receipt value (vw_produktivitas_karyawan)."
+            sql={d.staff.sql.replace(":limit", String(limit))}
+            action={
+              <Select value={String(limit)} onValueChange={(v) => setLimit(Number(v))}>
+                <SelectTrigger size="sm" className="w-28" aria-label="Number of employees">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {[10, 20, 50].map((n) => (
+                    <SelectItem key={n} value={String(n)}>
+                      Top {n}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+            table={
+              <DataTable
+                rows={d.staff.rows}
+                columns={[
+                  { key: "nama_karyawan", label: "Employee" },
+                  { key: "jabatan", label: "Role" },
+                  { key: "nama_outlet", label: "Outlet" },
+                  { key: "jumlah_transaksi", label: "Transactions", align: "right", format: (v) => num(v) },
+                  { key: "rata_omset_per_transaksi", label: "Avg receipt", align: "right", format: rupiah },
+                ]}
+              />
+            }
+          >
+            <RankingChart
+              data={d.staff.rows.map((r) => ({
+                ...r,
+                who: `${r.nama_karyawan} · ${String(r.nama_outlet).replace("Kedai Kopi Nusantara ", "")}`,
+              }))}
+              x="who"
+              series={[{ key: "jumlah_transaksi", label: "Transactions" }]}
+              format={(v) => `${num(v)} transactions`}
+              axisFormat={numShort}
+              labelWidth={220}
+            />
+          </Section>
+        )}
+      </QueryState>
+    </>
+  )
+}
